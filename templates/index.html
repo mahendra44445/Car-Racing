@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Race Duel</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --c1:#00cfff;--c2:#ff2d6b;
+  --gold:#ffc400;--green:#00ff88;
+  --dark:#060a0f;--darker:#03060a;
+  --panel:#090d14;--panel2:#0b1018;
+  --border:rgba(255,255,255,0.06);
+  --border2:rgba(255,255,255,0.1);
+  --text:#c8d4e0;--dim:#3a4a5a;
+}
+html,body{height:100%;overflow:hidden;background:var(--darker);font-family:'Barlow Condensed',sans-serif;color:var(--text);font-weight:500;letter-spacing:.02em}
+
+.shell{display:flex;flex-direction:column;height:100vh;max-height:100vh}
+
+/* TOP BAR */
+.topbar{
+  display:flex;align-items:center;
+  background:rgba(4,8,14,0.97);
+  border-bottom:1px solid var(--border2);
+  height:46px;flex-shrink:0;
+  padding:0 12px;gap:0;
+  backdrop-filter:blur(20px);
+  position:relative;z-index:100;
+}
+.ea-logo{display:flex;align-items:center;gap:8px;margin-right:18px;flex-shrink:0;}
+.ea-badge{background:#ffc400;color:#000;font-family:'Bebas Neue',sans-serif;font-size:.75em;padding:2px 6px;border-radius:2px;letter-spacing:.06em;}
+.ea-title{font-family:'Bebas Neue',sans-serif;font-size:.95em;letter-spacing:.18em;white-space:nowrap;}
+.ea-title .ai{color:var(--c1)}.ea-title .race{color:#fff}.ea-title .duel{color:#fff}
+
+.algo-strip{display:flex;align-items:center;flex:1;gap:0;overflow:hidden}
+.car-strip{display:flex;align-items:center;gap:4px}
+.car-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.cd1{background:var(--c1);box-shadow:0 0 6px var(--c1)}
+.cd2{background:var(--c2);box-shadow:0 0 6px var(--c2)}
+.car-lbl{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.58em;letter-spacing:.18em;color:#4a5a6a;margin-right:4px;white-space:nowrap}
+.algo-pills{display:flex;gap:3px;flex-wrap:nowrap;overflow-x:auto}
+.algo-pills::-webkit-scrollbar{height:2px}
+.algo-pills::-webkit-scrollbar-thumb{background:#141e28}
+.apill{
+  font-family:'Barlow Condensed',sans-serif;font-size:.68em;font-weight:700;
+  padding:4px 9px;border:1.5px solid #141e28;border-radius:2px;
+  color:#2a3a4a;background:transparent;cursor:pointer;
+  letter-spacing:.08em;transition:all .12s;white-space:nowrap;flex-shrink:0;
+}
+.apill:hover{color:#6a8aa0;border-color:#2a3a4a}
+.apill.a1{border-color:var(--c1);color:var(--c1);background:rgba(0,207,255,.1);box-shadow:0 0 8px rgba(0,207,255,.2)}
+.apill.a2{border-color:var(--c2);color:var(--c2);background:rgba(255,45,107,.1);box-shadow:0 0 8px rgba(255,45,107,.2)}
+/* alpha-beta special highlight */
+.apill[data-algo="alpha_beta"]{border-color:rgba(255,136,0,.35);color:#ff8800}
+.apill[data-algo="alpha_beta"].a1{border-color:#ff8800;background:rgba(255,136,0,.12);box-shadow:0 0 8px rgba(255,136,0,.3)}
+.apill[data-algo="alpha_beta"].a2{border-color:#ff8800;background:rgba(255,136,0,.12);box-shadow:0 0 8px rgba(255,136,0,.3)}
+.strip-sep{width:1px;height:30px;background:var(--border2);margin:0 10px;flex-shrink:0}
+
+.hud-top{display:flex;align-items:center;gap:16px;margin-left:auto;flex-shrink:0;}
+.hud-block{text-align:center}
+.hud-val{font-family:'Bebas Neue',sans-serif;font-size:1.1em;color:var(--gold);line-height:1}
+.hud-lbl{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.52em;letter-spacing:.18em;color:#2a3a4a;text-transform:uppercase}
+.hud-sep{width:20px;height:1px;background:var(--gold);opacity:.5;align-self:center}
+
+/* MAIN CONTENT */
+.content{display:flex;flex:1;overflow:hidden;min-height:0}
+
+/* SIDE PANELS */
+.lpanel,.rpanel{
+  width:185px;flex-shrink:0;
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow-y:auto;overflow-x:hidden;
+}
+.rpanel{border-right:none;border-left:1px solid var(--border)}
+.lpanel::-webkit-scrollbar,.rpanel::-webkit-scrollbar{width:2px}
+.lpanel::-webkit-scrollbar-thumb,.rpanel::-webkit-scrollbar-thumb{background:#141e28}
+
+.panel-car-hdr{display:flex;align-items:center;gap:8px;padding:8px 10px 6px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.panel-car-hdr .bar{width:3px;height:14px;border-radius:1px;flex-shrink:0}
+.b1{background:var(--c1)}.b2{background:var(--c2)}
+.panel-car-hdr span{font-family:'Barlow Condensed',sans-serif;font-size:.72em;font-weight:700;letter-spacing:.18em;color:#3a5a6a;}
+.panel-car-hdr .car-name{color:#fff;margin-left:2px}
+
+.algo-card{margin:8px 8px 4px;border-radius:3px;padding:9px 10px;border:1px solid;}
+.algo-card.c1{border-color:rgba(0,207,255,.25);background:rgba(0,207,255,.05)}
+.algo-card.c2{border-color:rgba(255,45,107,.25);background:rgba(255,45,107,.05)}
+.algo-card-name{font-family:'Bebas Neue',sans-serif;font-size:1.15em;letter-spacing:.1em;margin-bottom:2px;}
+.c1 .algo-card-name{color:var(--c1)}.c2 .algo-card-name{color:var(--c2)}
+.algo-card-sub{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.62em;color:#2a3a4a;letter-spacing:.14em;text-transform:uppercase;margin-bottom:7px}
+
+.sbar-row{margin-bottom:4px}
+.sbar-lbl{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.6em;color:#2a3a4a;letter-spacing:.16em;text-transform:uppercase;margin-bottom:2px}
+.sbar-track{height:3px;background:#0e161f;border-radius:2px;overflow:hidden}
+.sbar-fill{height:100%;border-radius:2px;transition:width .6s ease}
+.sf1{background:linear-gradient(90deg,#0055aa,var(--c1))}
+.sf2{background:linear-gradient(90deg,#880022,var(--c2))}
+.sf-gold{background:linear-gradient(90deg,#aa6600,var(--gold))}
+.sf-grn{background:linear-gradient(90deg,#006633,var(--green))}
+
+.psec{padding:8px 10px 4px;border-bottom:1px solid var(--border)}
+.psec-title{font-family:'Barlow Condensed',sans-serif;font-size:.68em;font-weight:700;letter-spacing:.22em;color:#1a2a3a;text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:5px;}
+.psec-title::before{content:'';width:2px;height:10px;background:var(--c1);border-radius:1px;display:inline-block}
+.rpanel .psec-title::before{background:var(--c2)}
+.stat-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.stat-key{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.68em;color:#2a3a4a;letter-spacing:.14em;text-transform:uppercase}
+.stat-val{font-family:'JetBrains Mono',monospace;font-size:.7em;font-weight:700}
+.sv-c1{color:var(--c1)}.sv-c2{color:var(--c2)}.sv-gold{color:var(--gold)}.sv-grn{color:var(--green)}.sv-white{color:#fff}
+
+/* CENTER */
+.center{flex:1;display:flex;flex-direction:column;min-width:0;position:relative;overflow:hidden}
+
+.canvas-hud-tl{position:absolute;top:8px;left:10px;z-index:10;background:rgba(4,8,14,.85);border:1px solid var(--border2);border-radius:4px;padding:6px 12px;backdrop-filter:blur(10px);}
+.hud-lap-big{font-family:'Bebas Neue',sans-serif;font-size:2.2em;color:var(--gold);line-height:1}
+.hud-lap-sub{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.58em;letter-spacing:.22em;color:#2a3a4a;text-transform:uppercase}
+.canvas-hud-tr{position:absolute;top:8px;right:10px;z-index:10;background:rgba(4,8,14,.85);border:1px solid var(--border2);border-radius:4px;padding:6px 12px;backdrop-filter:blur(10px);text-align:right;}
+.hud-spd-big{font-family:'Bebas Neue',sans-serif;font-size:2.2em;color:#fff;line-height:1}
+.hud-spd-sub{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.58em;letter-spacing:.22em;color:#2a3a4a;text-transform:uppercase}
+
+.canvas-wrap{flex:1;display:flex;align-items:center;justify-content:center;position:relative;min-height:0}
+#raceCanvas{display:block;max-width:100%;max-height:100%}
+
+.pos-overlay{position:absolute;bottom:10px;right:10px;z-index:10;background:rgba(4,8,14,.9);border:1px solid var(--border2);border-radius:4px;overflow:hidden;min-width:160px;backdrop-filter:blur(10px);}
+.pos-overlay-hdr{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.62em;letter-spacing:.22em;color:#2a3a4a;padding:4px 8px;border-bottom:1px solid var(--border);text-transform:uppercase;}
+.pos-overlay-row{display:flex;align-items:center;gap:7px;padding:5px 8px;border-bottom:1px solid var(--border);font-size:.66em;}
+.pos-overlay-row:last-child{border-bottom:none}
+.pos-overlay-row.lead-row{background:rgba(255,196,0,.06)}
+.por-num{font-family:'Bebas Neue',sans-serif;color:#3a4a5a;width:10px;font-size:1.2em}
+.por-dot{width:7px;height:7px;border-radius:50%}
+.por-name{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1em;letter-spacing:.1em;color:#ccc;flex:1}
+.por-ldr{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.88em;background:var(--gold);color:#000;padding:1px 5px;border-radius:1px;letter-spacing:.08em}
+.por-gap{font-family:'JetBrains Mono',monospace;color:#3a4a5a;font-size:.82em}
+
+/* Win overlay */
+.win-overlay{position:absolute;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);}
+.win-overlay.show{display:flex}
+.win-card{text-align:center;border:2px solid var(--gold);border-radius:8px;padding:30px 50px;background:rgba(4,8,14,.95);box-shadow:0 0 60px rgba(255,196,0,.25),0 0 120px rgba(0,0,0,.8);}
+.win-trophy{font-size:3em;line-height:1;margin-bottom:10px}
+.win-lbl{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.72em;letter-spacing:.3em;color:var(--gold);margin-bottom:6px}
+.win-name{font-family:'Bebas Neue',sans-serif;font-size:2em;color:#fff;margin-bottom:4px;letter-spacing:.1em}
+.win-sub{font-family:'Barlow Condensed',sans-serif;font-weight:500;font-size:.78em;color:#4a6a7a;letter-spacing:.14em}
+
+/* BOTTOM BAR */
+.botbar{height:46px;flex-shrink:0;background:rgba(4,8,14,.97);border-top:1px solid var(--border2);display:flex;align-items:center;padding:0 14px;gap:10px;position:relative;z-index:100;}
+.bb-btn{font-family:'Barlow Condensed',sans-serif;font-size:.78em;font-weight:700;padding:7px 16px;border:none;border-radius:2px;cursor:pointer;letter-spacing:.12em;transition:all .14s;display:flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap;}
+.bb-start{background:linear-gradient(135deg,#00aadd,#003399);color:#fff;box-shadow:0 0 12px rgba(0,150,255,.3)}
+.bb-start:hover{box-shadow:0 0 22px rgba(0,200,255,.5);transform:scale(1.03)}
+.bb-reset{background:rgba(255,255,255,.04);color:#3a4a5a;border:1.5px solid #141e28}
+.bb-reset:hover{color:#8a9aaa;border-color:#2a3a4a;transform:scale(1.03)}
+.bb-trav{background:linear-gradient(135deg,#5500aa,#330066);color:#fff;box-shadow:0 0 10px rgba(100,0,200,.25)}
+.bb-trav:hover{box-shadow:0 0 20px rgba(120,0,255,.45);transform:scale(1.03)}
+.bb-edit{background:linear-gradient(135deg,#bb5500,#772200);color:#fff;box-shadow:0 0 10px rgba(200,80,0,.25)}
+.bb-edit:hover{box-shadow:0 0 20px rgba(255,120,0,.4);transform:scale(1.03)}
+.bb-sep{width:1px;height:28px;background:var(--border2)}
+.cam-lbl{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.68em;letter-spacing:.18em;color:#1a2a3a;text-transform:uppercase}
+.cam-btns{display:flex;gap:3px}
+.cam-btn{font-family:'Barlow Condensed',sans-serif;font-size:.72em;font-weight:700;padding:5px 12px;border:1.5px solid #141e28;border-radius:2px;color:#2a3a4a;background:transparent;cursor:pointer;transition:all .12s;letter-spacing:.1em;}
+.cam-btn:hover{color:#7a9aaa;border-color:#2a3a4a}
+.cam-btn.active{border-color:var(--c1);color:var(--c1);background:rgba(0,207,255,.08)}
+.bb-status{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:.65em;letter-spacing:.1em;color:#1a2a3a;}
+.bb-status.live{color:var(--c1);animation:blink .8s steps(1) infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* EDITOR */
+.editor-overlay{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.94);backdrop-filter:blur(24px);display:none;flex-direction:column;align-items:center;justify-content:flex-start;padding:28px 16px 40px;overflow-y:auto;}
+.editor-overlay.open{display:flex}
+.editor-header{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:760px;margin-bottom:18px}
+.editor-title{font-family:'Bebas Neue',sans-serif;font-size:1.2em;letter-spacing:.18em;color:var(--c1)}
+.editor-close{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.72em;padding:7px 14px;border:1.5px solid #2a3a4a;border-radius:2px;background:rgba(255,255,255,.04);color:#5a6a7a;cursor:pointer;letter-spacing:.08em;transition:all .14s}
+.editor-close:hover{color:#fff;border-color:#7a8a9a}
+.tool-palette{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;width:100%;max-width:760px}
+.tool-btn{font-family:'Barlow Condensed',sans-serif;font-size:.72em;font-weight:700;padding:7px 13px;border-radius:3px;border:2px solid transparent;cursor:pointer;transition:all .14s;letter-spacing:.06em;display:flex;align-items:center;gap:5px;}
+.tool-btn.t-wall  {background:rgba(255,40,40,.1);border-color:#3a1010;color:#6a3030}
+.tool-btn.t-erase {background:rgba(255,255,255,.05);border-color:#1e2830;color:#4a5a6a}
+.tool-btn.t-start {background:rgba(0,255,120,.08);border-color:#0a3018;color:#2a6a40}
+.tool-btn.t-finish{background:rgba(0,200,255,.08);border-color:#0a2838;color:#2a6a8a}
+.tool-btn.active{transform:scale(1.05)}
+.tool-btn.t-wall.active  {border-color:#ff4040;color:#ff6060;box-shadow:0 0 10px rgba(255,40,40,.3)}
+.tool-btn.t-erase.active {border-color:#aaa;color:#ddd;box-shadow:0 0 8px rgba(255,255,255,.15)}
+.tool-btn.t-start.active {border-color:#00ff88;color:#00ff88;box-shadow:0 0 10px rgba(0,255,120,.3)}
+.tool-btn.t-finish.active{border-color:var(--c1);color:var(--c1);box-shadow:0 0 10px rgba(0,207,255,.3)}
+.grid-size-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-family:'Barlow Condensed',sans-serif;font-size:.68em;color:#2a3a4a;letter-spacing:.1em;flex-wrap:wrap;justify-content:center;}
+.size-btn{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.9em;padding:5px 10px;border:1.5px solid #141e28;border-radius:2px;color:#2a3a4a;background:transparent;cursor:pointer;transition:all .12s}
+.size-btn.active{border-color:#bb6600;color:#bb6600}
+.size-btn:hover{border-color:#4a5a6a;color:#8a9aaa}
+.editor-canvas-wrap{border:2px solid rgba(255,255,255,.07);border-radius:6px;background:#080c12;margin-bottom:14px;cursor:crosshair;touch-action:none;}
+#editorCanvas{display:block;border-radius:4px}
+.editor-hint{font-family:'JetBrains Mono',monospace;font-size:.58em;color:#1a2a3a;letter-spacing:.1em;text-align:center;margin-bottom:14px;line-height:1.8}
+.editor-hint b{color:#3a4a5a}
+.editor-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+.ea-btn{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.72em;padding:9px 18px;border:none;border-radius:2px;cursor:pointer;letter-spacing:.08em;transition:all .14s}
+.ea-save{background:linear-gradient(135deg,#00aa66,#005533);color:#fff;box-shadow:0 0 12px rgba(0,180,100,.3)}
+.ea-save:hover{box-shadow:0 0 22px rgba(0,220,120,.5);transform:scale(1.03)}
+.ea-clear{background:rgba(255,40,40,.1);color:#aa3333;border:1.5px solid #2a0e0e}
+.ea-clear:hover{background:rgba(255,40,40,.2);color:#ff5555;transform:scale(1.03)}
+.ea-default{background:rgba(255,255,255,.04);color:#3a4a5a;border:1.5px solid #141e28}
+.ea-default:hover{background:rgba(255,255,255,.09);color:#8a9aaa;transform:scale(1.03)}
+#editorMsg{font-family:'JetBrains Mono',monospace;font-size:.56em;letter-spacing:.1em;padding:7px 14px;border-radius:3px;min-height:2em;text-align:center;transition:all .3s}
+.msg-err{color:#ff4444;background:rgba(255,0,0,.07);border:1px solid rgba(255,0,0,.18)}
+.msg-ok{color:#00ff88;background:rgba(0,255,120,.06);border:1px solid rgba(0,255,120,.18)}
+
+/* VOICE */
+.voice-panel{position:fixed;bottom:56px;right:12px;z-index:300;width:300px}
+.vtog{display:flex;align-items:center;justify-content:space-between;background:rgba(4,8,14,.95);backdrop-filter:blur(20px);border:1.5px solid rgba(0,207,255,.15);border-radius:6px 6px 0 0;padding:8px 12px;cursor:pointer;transition:border-color .2s;}
+.vtog:hover{border-color:var(--c1)}
+.vtog-lbl{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.68em;letter-spacing:.12em;color:var(--c1)}
+.vdot{width:5px;height:5px;border-radius:50%;background:var(--c1);box-shadow:0 0 5px var(--c1);animation:vdp 2.2s infinite}
+@keyframes vdp{0%,100%{opacity:1}50%{opacity:.15}}
+.vbody{background:rgba(4,8,14,.96);backdrop-filter:blur(20px);border:1.5px solid rgba(0,207,255,.1);border-top:none;border-radius:0 0 6px 6px;padding:10px;max-height:260px;overflow-y:auto;display:none;}
+.vbody.open{display:block}
+.vbody::-webkit-scrollbar{width:2px}
+.vbody::-webkit-scrollbar-thumb{background:#141e28}
+.cmsg{margin-bottom:7px;font-size:.66em;line-height:1.6;padding:6px 8px;border-radius:3px}
+.cmsg.user{background:rgba(0,207,255,.06);border-left:2px solid var(--c1);color:#7a9ab0}
+.cmsg.ai{background:rgba(255,255,255,.02);border-left:2px solid #1e2830;color:#5a6a7a}
+.cmsg .mw{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.8em;letter-spacing:.1em;margin-bottom:2px}
+.cmsg.user .mw{color:var(--c1)}.cmsg.ai .mw{color:#2a3a4a}
+.vctrls{display:flex;gap:5px;margin-top:7px}
+.vinp{flex:1;background:rgba(255,255,255,.03);border:1px solid #0e1820;border-radius:2px;padding:6px 8px;color:#aaa;font-family:'JetBrains Mono',monospace;font-size:.7em;outline:none}
+.vinp:focus{border-color:var(--c1)}
+.vb{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.72em;padding:6px 9px;border:none;border-radius:2px;cursor:pointer;letter-spacing:.05em;transition:all .12s}
+.vb-send{background:linear-gradient(135deg,var(--c1),#0033cc);color:#000}
+.vb-mic{background:rgba(255,255,255,.05);color:#4a5a6a;border:1px solid #141e28}
+.vb-mic.listening{background:rgba(255,30,30,.15);color:#ff4040;border-color:#ff4040;animation:mcp 1s infinite}
+@keyframes mcp{0%,100%{box-shadow:0 0 0 0 rgba(255,30,30,.4)}50%{box-shadow:0 0 0 5px rgba(255,30,30,0)}}
+
+/* Music bar */
+.music-bar{display:flex;align-items:center;gap:8px;background:rgba(4,8,14,.97);border-bottom:1px solid var(--border);padding:4px 14px;flex-shrink:0;}
+.music-lbl{font-family:'Barlow Condensed',sans-serif;font-size:.6em;letter-spacing:.15em;color:#1a2a3a}
+.music-toggle{font-family:'Barlow Condensed',sans-serif;font-size:.72em;font-weight:800;padding:5px 12px;border-radius:2px;border:1.5px solid #00cfff;background:linear-gradient(135deg,rgba(0,207,255,.16),rgba(0,120,255,.08));color:#00cfff;cursor:pointer;letter-spacing:.12em;transition:all .14s;text-transform:uppercase;min-width:88px;text-align:center}
+.music-toggle.playing{background:linear-gradient(135deg,#00cfff,#0077ff);color:#001014;box-shadow:0 0 16px rgba(0,207,255,.35)}
+.music-status{font-family:'JetBrains Mono',monospace;font-size:.58em;letter-spacing:.1em;color:#2a3a4a;min-width:110px;text-transform:uppercase;white-space:nowrap}
+.music-status.ok{color:#00ff88}.music-status.warn{color:#ffc400}.music-status.err{color:#ff2d6b}
+.mtrack-btn{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.62em;padding:3px 8px;border:1px solid #0e1820;border-radius:2px;color:#1e2e3e;background:transparent;cursor:pointer;transition:all .12s;letter-spacing:.05em}
+.mtrack-btn.active{border-color:var(--c1);color:var(--c1)}
+.mtrack-btn:hover{color:#5a7a8a;border-color:#1e2e3e}
+.vol-ctrl{display:flex;align-items:center;gap:5px;margin-left:auto}
+.vol-lbl{font-family:'Barlow Condensed',sans-serif;font-size:.6em;color:#1a2a3a;letter-spacing:.1em}
+input[type=range].vol-slider{width:60px;accent-color:var(--c1);cursor:pointer;height:3px}
+
+/* Alpha-Beta badge in panel */
+.ab-badge{
+  display:inline-block;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:.58em;padding:1px 5px;border-radius:2px;letter-spacing:.1em;
+  background:rgba(255,136,0,.15);border:1px solid rgba(255,136,0,.4);color:#ff8800;
+  margin-left:4px;vertical-align:middle;
+}
+</style>
+</head>
+<body>
+
+<audio id="bgm0" loop preload="auto"><source src="{{ url_for('static', filename='danza_kuduro.mp3') }}" type="audio/mpeg"></audio>
+<audio id="bgm1" loop preload="auto"><source src="{{ url_for('static', filename='tu_tu_max_verstappen.mp3') }}" type="audio/mpeg"></audio>
+<audio id="bgm2" loop preload="auto"><source src="{{ url_for('static', filename='turn_the_radio_on.mp3') }}" type="audio/mpeg"></audio>
+
+<div class="shell">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="ea-logo">
+      <span class="ea-badge">EA</span>
+      <span class="ea-title"><span class="ai">AI</span> <span class="race">RACE</span> <span class="duel">DUEL</span></span>
+    </div>
+
+    <div class="algo-strip">
+      <div class="car-strip">
+        <span class="car-dot cd1"></span>
+        <span class="car-lbl">CAR 1:</span>
+        <div class="algo-pills" id="pills1">
+          {% for a in algo_list %}
+          <button class="apill {% if a==algo1 %}a1{% endif %}" onclick="selAlgo(1,'{{a}}')" data-algo="{{a}}">{{algo_info[a]['name']}}</button>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="strip-sep"></div>
+      <div class="car-strip">
+        <span class="car-dot cd2"></span>
+        <span class="car-lbl">CAR 2:</span>
+        <div class="algo-pills" id="pills2">
+          <span>
+          {% for a in algo_list %}
+          <button class="apill {% if a==algo2 %}a2{% endif %}" onclick="selAlgo(2,'{{a}}')" data-algo="{{a}}">{{algo_info[a]['name']}}</button>
+          {% endfor %}
+            </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-top">
+      <div class="hud-block"><div class="hud-val" id="hud-lap">0/3</div><div class="hud-lbl">LAP</div></div>
+      <div class="hud-sep"></div>
+      <div class="hud-block"><div class="hud-val" id="hud-leader" style="font-size:.62em;color:#fff">—</div><div class="hud-lbl">LEADER</div></div>
+      <div class="hud-sep"></div>
+      <div class="hud-block"><div class="hud-val" id="hud-gap">—</div><div class="hud-lbl">GAP</div></div>
+      <div class="hud-sep"></div>
+      <div class="hud-block"><div class="hud-val" id="hud-time">00:00</div><div class="hud-lbl">RACE TIME</div></div>
+    </div>
+  </div>
+
+  <!-- Music bar -->
+  <div class="music-bar">
+    <span class="music-lbl">🎵</span>
+    <button class="music-toggle" id="musicToggle" onclick="toggleMusic()">▶ MUSIC</button>
+    <button class="mtrack-btn active" id="mbt0" onclick="switchTrack(0)">DANZA KUDURO</button>
+    <button class="mtrack-btn" id="mbt1" onclick="switchTrack(1)">TU TU MAX</button>
+    <button class="mtrack-btn" id="mbt2" onclick="switchTrack(2)">RADIO ON</button>
+    <div class="vol-ctrl">
+      <span class="vol-lbl">VOL</span>
+      <input type="range" class="vol-slider" id="volSlider" min="0" max="1" step="0.05" value="0.7" oninput="setVolume(this.value)">
+    </div>
+    <span class="music-status warn" id="musicStatus">CLICK ▶ MUSIC</span>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- LEFT PANEL -->
+    <div class="lpanel">
+      <div class="panel-car-hdr">
+        <div class="bar b1"></div>
+        <span>CAR 1 — <span class="car-name" id="lp-algo1-name">{{algo1|upper}}</span></span>
+      </div>
+
+      <div class="algo-card c1" id="algo-card-1">
+        <div class="algo-card-name" id="ac1-name">{{algo_info[algo1]['name']}}{% if algo1=='alpha_beta' %}<span class="ab-badge">α-β</span>{% endif %}</div>
+        <div class="algo-card-sub" id="ac1-sub">{{algo_info[algo1]['group']|upper}} · {{'OPTIMAL' if algo_info[algo1]['optimal'] else 'NON-OPTIMAL'}}</div>
+        <div class="sbar-row"><div class="sbar-lbl">SPEED</div><div class="sbar-track"><div class="sbar-fill sf1" id="sb1-spd" style="width:70%"></div></div></div>
+        <div class="sbar-row"><div class="sbar-lbl">OPTIM</div><div class="sbar-track"><div class="sbar-fill sf-grn" id="sb1-opt" style="width:{{'90%' if algo_info[algo1]['optimal'] else '40%'}}"></div></div></div>
+        <div class="sbar-row"><div class="sbar-lbl">EXPLOR</div><div class="sbar-track"><div class="sbar-fill sf-gold" id="sb1-exp" style="width:55%"></div></div></div>
+      </div>
+
+      <div class="psec">
+        <div class="psec-title">LIVE STATS</div>
+        <div class="stat-row"><span class="stat-key">LAPS</span><span class="stat-val sv-c1" id="ls-laps1">0</span></div>
+        <div class="stat-row"><span class="stat-key">SPEED</span><span class="stat-val sv-c1" id="ls-spd1">0 kph</span></div>
+        <div class="stat-row"><span class="stat-key">TIRE</span><span class="stat-val sv-gold" id="ls-tire1">FRESH</span></div>
+        <div class="stat-row"><span class="stat-key">STATUS</span><span class="stat-val sv-c1" id="ls-status1">READY</span></div>
+      </div>
+
+      <div class="psec">
+        <div class="psec-title">NODES EXPLORED</div>
+        <div class="stat-row"><span class="stat-key">C1 TOTAL</span><span class="stat-val sv-c1" id="ne-c1">{{trav1|length}}</span></div>
+        <div class="stat-row"><span class="stat-key">C2 TOTAL</span><span class="stat-val sv-c2" id="ne-c2">{{trav2|length}}</span></div>
+      </div>
+
+      <div class="psec">
+        <div class="psec-title">PATH INFO</div>
+        <div class="stat-row"><span class="stat-key">C1 LEN</span><span class="stat-val sv-c1" id="pi-p1">{{car1_path|length}}</span></div>
+        <div class="stat-row"><span class="stat-key">C2 LEN</span><span class="stat-val sv-c2" id="pi-p2">{{car2_path|length}}</span></div>
+        <div class="stat-row"><span class="stat-key">C1 EFF</span><span class="stat-val sv-white" id="pi-e1">{% if car1_path|length>0 %}{{(trav1|length/car1_path|length)|round(1)}}x{% else %}—{% endif %}</span></div>
+        <div class="stat-row"><span class="stat-key">C2 EFF</span><span class="stat-val sv-white" id="pi-e2">{% if car2_path|length>0 %}{{(trav2|length/car2_path|length)|round(1)}}x{% else %}—{% endif %}</span></div>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="center">
+      <div class="canvas-hud-tl">
+        <div class="hud-lap-big" id="chud-lap">0</div>
+        <div class="hud-lap-sub">LAP / 3</div>
+      </div>
+      <div class="canvas-hud-tr">
+        <div class="hud-spd-big" id="chud-spd">0</div>
+        <div class="hud-spd-sub">KM/H</div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="raceCanvas"></canvas>
+        <div class="win-overlay" id="winOverlay">
+          <div class="win-card">
+            <div class="win-trophy">🏆</div>
+            <div class="win-lbl">WINNER</div>
+            <div class="win-name" id="win-name">—</div>
+            <div class="win-sub" id="win-sub">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pos-overlay">
+        <div class="pos-overlay-hdr">POSITION</div>
+        <div class="pos-overlay-row lead-row" id="por-1">
+          <span class="por-num">1</span>
+          <span class="por-dot pd1" style="background:var(--c1)"></span>
+          <span class="por-name" id="por-name1">CAR 1</span>
+          <span class="por-ldr" id="por-ldr1">LEADER</span>
+          <span class="por-gap" id="por-gap1"></span>
+        </div>
+        <div class="pos-overlay-row" id="por-2">
+          <span class="por-num">2</span>
+          <span class="por-dot pd2" style="background:var(--c2)"></span>
+          <span class="por-name" id="por-name2">CAR 2</span>
+          <span class="por-ldr" style="display:none"></span>
+          <span class="por-gap" id="por-gap2">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="rpanel">
+      <div class="panel-car-hdr">
+        <div class="bar b2"></div>
+        <span>CAR 2 — <span class="car-name" id="rp-algo2-name" style="color:var(--c2)">{{algo2|upper}}</span></span>
+      </div>
+
+      <div class="algo-card c2" id="algo-card-2">
+        <div class="algo-card-name" id="ac2-name">{{algo_info[algo2]['name']}}{% if algo2=='alpha_beta' %}<span class="ab-badge">α-β</span>{% endif %}</div>
+        <div class="algo-card-sub" id="ac2-sub">{{algo_info[algo2]['group']|upper}} · {{'OPTIMAL' if algo_info[algo2]['optimal'] else 'NON-OPTIMAL'}}</div>
+        <div class="sbar-row"><div class="sbar-lbl">SPEED</div><div class="sbar-track"><div class="sbar-fill sf2" id="sb2-spd" style="width:60%"></div></div></div>
+        <div class="sbar-row"><div class="sbar-lbl">OPTIM</div><div class="sbar-track"><div class="sbar-fill sf-grn" id="sb2-opt" style="width:{{'90%' if algo_info[algo2]['optimal'] else '40%'}}"></div></div></div>
+        <div class="sbar-row"><div class="sbar-lbl">EXPLOR</div><div class="sbar-track"><div class="sbar-fill sf-gold" id="sb2-exp" style="width:70%"></div></div></div>
+      </div>
+
+      <div class="psec">
+        <div class="psec-title">LIVE STATS</div>
+        <div class="stat-row"><span class="stat-key">LAPS</span><span class="stat-val sv-c2" id="ls-laps2">0</span></div>
+        <div class="stat-row"><span class="stat-key">SPEED</span><span class="stat-val sv-c2" id="ls-spd2">0 kph</span></div>
+        <div class="stat-row"><span class="stat-key">TIRE</span><span class="stat-val sv-gold" id="ls-tire2">FRESH</span></div>
+        <div class="stat-row"><span class="stat-key">STATUS</span><span class="stat-val sv-c2" id="ls-status2">READY</span></div>
+      </div>
+
+      <div class="psec">
+        <div class="psec-title">EFFICIENCY</div>
+        <div class="stat-row"><span class="stat-key">C1 RATIO</span><span class="stat-val sv-c1" id="eff-c1">—</span></div>
+        <div class="stat-row"><span class="stat-key">C2 RATIO</span><span class="stat-val sv-c2" id="eff-c2">—</span></div>
+      </div>
+
+      <div class="psec">
+        <div class="psec-title">ALGORITHM</div>
+        <div style="font-size:.6em;line-height:1.7;padding:4px 0">
+          <div style="color:#2a3a4a;margin-bottom:3px">🔵 <span id="r-inf1" style="color:#5a8aaa">{{algo_info[algo1]['full']}}</span></div>
+          <div style="color:#2a3a4a">🔴 <span id="r-inf2" style="color:#8a5a6a">{{algo_info[algo2]['full']}}</span></div>
+        </div>
+      </div>
+
+      <!-- Alpha-Beta info box (shown when alpha_beta selected) -->
+      <div class="psec" id="ab-info-box" style="display:{% if algo1=='alpha_beta' or algo2=='alpha_beta' %}block{% else %}none{% endif %}">
+        <div class="psec-title">α-β PRUNING</div>
+        <div style="font-size:.58em;line-height:1.8;color:#2a3a4a;padding:2px 0">
+          <div><span style="color:#ff8800">DEPTH</span> 6 (vs Minimax 4)</div>
+          <div><span style="color:#ff8800">ORDER</span> Closest-to-goal first</div>
+          <div><span style="color:#ff8800">β-CUT</span> Skip MIN branches</div>
+          <div><span style="color:#ff8800">α-CUT</span> Skip MAX branches</div>
+          <div><span style="color:#ff8800">PRUNE</span> Up to 60% fewer nodes</div>
+        </div>
+      </div>
+
+      <div class="psec">
+        <div class="psec-title">CSP INFO</div>
+        <div style="font-size:.58em;line-height:1.8;color:#1e2e3e;padding:2px 0">
+          <div><span style="color:#aa4400">C1</span> No walls (#)</div>
+          <div><span style="color:#aa4400">C2</span> 4-dir adjacency</div>
+          <div><span style="color:#aa4400">C3</span> All-Different</div>
+          <div><span style="color:#aa4400">C4</span> Arc consistency</div>
+          <div><span style="color:#aa4400">C5</span> Start/Goal fixed</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div class="botbar">
+    <button class="bb-btn bb-start" onclick="startRace()">▶ START RACE</button>
+    <a class="bb-btn bb-start" id="go3d" href="/race?algo1={{algo1}}&algo2={{algo2}}">🏎 FULL 3D</a>
+    <a class="bb-btn bb-start" id="goRealDrive" href="/real-drive?algo1={{algo1}}&algo2={{algo2}}">🚗 REAL DRIVE</a>
+    <a class="bb-btn bb-trav" id="goAnalysis" href="/analysis?algo1={{algo1}}&algo2={{algo2}}">📊 ANALYSIS</a>
+    <button class="bb-btn bb-reset" onclick="resetRace()">↺ RESET</button>
+    <button class="bb-btn bb-trav"  onclick="showTraversal()">◈ TRAVERSAL</button>
+    <button class="bb-btn bb-edit"  onclick="openEditor()">✏ EDIT TRACK</button>
+    <div class="bb-sep"></div>
+    <span class="cam-lbl">CAMERA:</span>
+    <div class="cam-btns">
+      <button class="cam-btn active" id="cb-top"   onclick="setCam('top')">TOP</button>
+      <button class="cam-btn"        id="cb-chase" onclick="setCam('chase')">CHASE</button>
+      <button class="cam-btn"        id="cb-iso"   onclick="setCam('iso')">ISO</button>
+    </div>
+    <div class="bb-sep"></div>
+    <span class="cam-lbl">MODE:</span>
+    <div class="cam-btns">
+      <button class="cam-btn active" id="cb-virt" onclick="setMode('virtual')">3D VIRTUAL</button>
+      <button class="cam-btn"        id="cb-grid" onclick="setMode('grid')">GRID</button>
+    </div>
+    <div class="bb-status" id="bb-status">READY TO RACE</div>
+  </div>
+</div>
+
+<!-- EDITOR -->
+<div class="editor-overlay" id="editorOverlay">
+  <div class="editor-header">
+    <div class="editor-title">✏ TRACK EDITOR</div>
+    <button class="editor-close" onclick="closeEditor()">✕ CLOSE</button>
+  </div>
+  <div class="grid-size-row">
+    GRID SIZE:
+    <button class="size-btn" data-size="4" onclick="resizeEditor(4)">4×4</button>
+    <button class="size-btn active" data-size="5" onclick="resizeEditor(5)">5×5</button>
+    <button class="size-btn" data-size="6" onclick="resizeEditor(6)">6×6</button>
+    <button class="size-btn" data-size="7" onclick="resizeEditor(7)">7×7</button>
+    <button class="size-btn" data-size="8" onclick="resizeEditor(8)">8×8</button>
+  </div>
+  <div class="tool-palette">
+    <button class="tool-btn t-wall active" id="tool-wall"   onclick="setTool('wall')">🚧 WALL</button>
+    <button class="tool-btn t-erase"       id="tool-erase"  onclick="setTool('erase')">⬜ ERASE</button>
+    <button class="tool-btn t-start"       id="tool-start"  onclick="setTool('start')">🚦 START</button>
+    <button class="tool-btn t-finish"      id="tool-finish" onclick="setTool('finish')">🏁 FINISH</button>
+  </div>
+  <div class="editor-canvas-wrap" id="editorWrap">
+    <canvas id="editorCanvas"></canvas>
+  </div>
+  <div class="editor-hint"><b>Click or drag</b> cells to paint · Need exactly <b>1 Start</b> and <b>1 Finish</b></div>
+  <div class="editor-actions">
+    <button class="ea-btn ea-save"    onclick="saveTrack()">✓ SAVE &amp; RACE</button>
+    <button class="ea-btn ea-clear"   onclick="clearEditor()">✕ CLEAR ALL</button>
+    <button class="ea-btn ea-default" onclick="loadDefault()">↺ DEFAULT</button>
+  </div>
+  <div id="editorMsg"></div>
+</div>
+
+<!-- VOICE AI -->
+<div class="voice-panel">
+  <div class="vtog" onclick="toggleVoice()">
+    <span class="vtog-lbl">🎙 AI RACE TUTOR</span>
+    <span class="vdot"></span>
+  </div>
+  <div class="vbody" id="vbody">
+    <div id="chatLog">
+      <div class="cmsg ai">
+        <div class="mw">AI TUTOR</div>
+        Ask about algorithms, CSP, α-β Pruning, or click ✏ to build a custom track!
+      </div>
+    </div>
+    <div class="vctrls">
+      <input class="vinp" id="vinp" type="text" placeholder="Ask anything..."
+        onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="vb vb-mic" id="micBtn" onclick="toggleMic()">🎙</button>
+      <button class="vb vb-send" onclick="sendChat()">ASK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  DATA FROM FLASK
+// ══════════════════════════════════════════
+let algo1 = "{{algo1}}", algo2 = "{{algo2}}";
+let path1  = {{car1_path|tojson}};
+let path2  = {{car2_path|tojson}};
+let trav1  = {{trav1|tojson}};
+let trav2  = {{trav2|tojson}};
+let TRACK  = {{track|tojson}};
+const algoInfo = {{algo_info|tojson}};
+let ROWS = TRACK.length, COLS = TRACK[0].length;
+
+function updatePageLinks(){
+  const q = `algo1=${encodeURIComponent(algo1)}&algo2=${encodeURIComponent(algo2)}`;
+  const go3d = document.getElementById('go3d');
+  const goAnalysis = document.getElementById('goAnalysis');
+  if(go3d) go3d.href = `/race?${q}`;
+  const goRealDrive=document.getElementById('goRealDrive');
+  if(goRealDrive) goRealDrive.href = `/real-drive?${q}`;
+  if(goAnalysis) goAnalysis.href = `/analysis?${q}`;
+}
+
+// ══════════════════════════════════════════
+//  CANVAS SIZING
+// ══════════════════════════════════════════
+const raceCanvas = document.getElementById('raceCanvas');
+const ctx = raceCanvas.getContext('2d');
+
+function resizeCanvas(){
+  const wrap = raceCanvas.parentElement;
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  const sz = Math.min(W, H) * 0.98;
+  raceCanvas.width = sz; raceCanvas.height = sz;
+  recalcLayout();
+  redrawFrame();
+}
+updatePageLinks();
+window.addEventListener('resize', resizeCanvas);
+setTimeout(resizeCanvas, 60);
+
+// ══════════════════════════════════════════
+//  MUSIC
+// ══════════════════════════════════════════
+const tracks=[document.getElementById('bgm0'),document.getElementById('bgm1'),document.getElementById('bgm2')];
+let curTrack=0, musicPlaying=false;
+
+function updateMusicUI(msg, cls='warn'){
+  const btn=document.getElementById('musicToggle');
+  const st=document.getElementById('musicStatus');
+  if(btn){
+    btn.textContent=musicPlaying?'⏸ MUSIC':'▶ MUSIC';
+    btn.classList.toggle('playing', musicPlaying);
+  }
+  if(st){
+    st.textContent=msg || (musicPlaying?'PLAYING':'CLICK ▶ MUSIC');
+    st.className='music-status '+cls;
+  }
+}
+
+function setVolume(v){
+  const vol=parseFloat(v);
+  tracks.forEach(t=>{ t.volume=vol; });
+}
+
+function pauseMusic(){
+  tracks.forEach(t=>t.pause());
+  musicPlaying=false;
+  updateMusicUI('PAUSED','warn');
+}
+
+async function playMusic(){
+  const vol=parseFloat(document.getElementById('volSlider').value || '0.7');
+  tracks.forEach((t,i)=>{
+    t.volume=vol;
+    if(i!==curTrack){ t.pause(); t.currentTime=0; }
+  });
+  try{
+    await tracks[curTrack].play();
+    musicPlaying=true;
+    updateMusicUI('PLAYING','ok');
+  }catch(err){
+    musicPlaying=false;
+    updateMusicUI('CLICK ▶ MUSIC','err');
+    console.warn('Music blocked or file not loaded:', err);
+  }
+}
+
+function toggleMusic(){
+  if(musicPlaying) pauseMusic();
+  else playMusic();
+}
+
+function switchTrack(idx){
+  tracks.forEach((t,i)=>{
+    const b=document.getElementById(`mbt${i}`);
+    if(b) b.classList.toggle('active', i===idx);
+    if(i!==idx){ t.pause(); t.currentTime=0; }
+  });
+  curTrack=idx;
+  // Track button is a user click, so start the selected music immediately.
+  playMusic();
+}
+
+tracks.forEach((t,i)=>{
+  t.addEventListener('error',()=>updateMusicUI(`TRACK ${i+1} ERROR`,'err'));
+  t.addEventListener('canplaythrough',()=>{
+    if(!musicPlaying) updateMusicUI('READY','warn');
+  }, {once:true});
+});
+setVolume(document.getElementById('volSlider').value);
+updateMusicUI('CLICK ▶ MUSIC','warn');
+
+// ══════════════════════════════════════════
+//  NEON PATH SPLINE & DYNAMIC SIMULATION
+// ══════════════════════════════════════════
+
+let VTRACK1 = [], VTRACK2 = [];
+let VTL1 = 0, VTL2 = 0;
+let vCars = [
+  {t: 0, trail: [], color: '#00cfff', name: 'C1', algo_name: '', finished: false, spd: 0},
+  {t: 0, trail: [], color: '#ff2d6b', name: 'C2', algo_name: '', finished: false, spd: 0}
+];
+let vRafId = null, vRacing = false;
+let raceStartTime = 0, timerInterval = null;
+
+function buildOpenSpline(nodes, steps=300){
+  if (nodes.length === 0) return [];
+  if (nodes.length === 1) return Array(steps).fill(nodes[0]);
+  const pts = [];
+  const n = nodes.length;
+  // Pad nodes at start and end for Catmull-Rom interpolation
+  const padded = [nodes[0], ...nodes, nodes[n-1]];
+  for(let i=1; i<padded.length-2; i++){
+    const a = padded[i-1], b = padded[i], c = padded[i+1], d = padded[i+2];
+    const seg = Math.floor(steps / (padded.length - 3));
+    for(let t=0; t<seg; t++){
+      const s = t/seg;
+      const x = 0.5*((2*b.x)+(-a.x+c.x)*s+(2*a.x-5*b.x+4*c.x-d.x)*s*s+(-a.x+3*b.x-3*c.x+d.x)*s*s*s);
+      const y = 0.5*((2*b.y)+(-a.y+c.y)*s+(2*a.y-5*b.y+4*c.y-d.y)*s*s+(-a.y+3*b.y-3*c.y+d.y)*s*s*s);
+      pts.push({x,y});
+    }
+  }
+  return pts;
+}
+
+function buildVirtualSplines() {
+  recalcLayout(); // Make sure PAD and CELL are updated
+  
+  const nodes1 = path1.map(cell => ({x: cX(cell[1]), y: cY(cell[0])}));
+  const nodes2 = path2.map(cell => ({x: cX(cell[1]), y: cY(cell[0])}));
+  
+  // Create 300-point smooth splines for each path
+  VTRACK1 = buildOpenSpline(nodes1, 300);
+  VTRACK2 = buildOpenSpline(nodes2, 300);
+  VTL1 = VTRACK1.length;
+  VTL2 = VTRACK2.length;
+}
+
+// Draw the smooth paths as glowing neon tracks
+function drawSmoothRoads(){
+  // Draw Car 1 path (Cyan)
+  if (VTRACK1 && VTRACK1.length > 1) {
+    ctx.beginPath();
+    ctx.moveTo(VTRACK1[0].x, VTRACK1[0].y);
+    for (let i = 1; i < VTRACK1.length; i++) ctx.lineTo(VTRACK1[i].x, VTRACK1[i].y);
+    ctx.strokeStyle = 'rgba(0, 207, 255, 0.15)';
+    ctx.lineWidth = CELL * 0.45;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    
+    ctx.strokeStyle = 'rgba(0, 207, 255, 0.6)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  
+  // Draw Car 2 path (Magenta/Red)
+  if (VTRACK2 && VTRACK2.length > 1) {
+    ctx.beginPath();
+    ctx.moveTo(VTRACK2[0].x, VTRACK2[0].y);
+    for (let i = 1; i < VTRACK2.length; i++) ctx.lineTo(VTRACK2[i].x, VTRACK2[i].y);
+    ctx.strokeStyle = 'rgba(255, 45, 107, 0.15)';
+    ctx.lineWidth = CELL * 0.45;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    
+    ctx.strokeStyle = 'rgba(255, 45, 107, 0.6)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+}
+
+function drawVCarGrid(car){
+  const spline = car.name === 'C1' ? VTRACK1 : VTRACK2;
+  if (!spline || spline.length < 2) return;
+  const idx = Math.floor(car.t * (spline.length - 1));
+  const pt = spline[idx];
+  
+  // Calculate angle
+  const nextIdx = Math.min(idx + 5, spline.length - 1);
+  const nextPt = spline[nextIdx];
+  const ang = Math.atan2(nextPt.y - pt.y, nextPt.x - pt.x);
+  
+  const px = pt.x, py = pt.y;
+
+  // Draw trail
+  if(car.trail.length > 2){
+    for(let i=1; i<car.trail.length; i++){
+      const al = i / car.trail.length;
+      const prev = car.trail[i-1], cur = car.trail[i];
+      ctx.beginPath();
+      ctx.moveTo(prev.x, prev.y);
+      ctx.lineTo(cur.x, cur.y);
+      const hex = Math.round(al * 50).toString(16).padStart(2,'0');
+      ctx.strokeStyle = car.color + hex;
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+    }
+  }
+
+  // Draw F1-style car silhouette
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(ang);
+  ctx.shadowColor = car.color;
+  ctx.shadowBlur = 10;
+
+  // Scale car relative to CELL size
+  const scale = (CELL / 50) * 1.15;
+  ctx.scale(scale, scale);
+
+  // Body
+  ctx.fillStyle = car.color;
+  ctx.beginPath();
+  ctx.moveTo(13, 0);       // nose
+  ctx.lineTo(8, -2.5);
+  ctx.lineTo(2, -3);
+  ctx.lineTo(-4, -3.5);    // sidepod
+  ctx.lineTo(-8, -4);      // rear
+  ctx.lineTo(-10, -2.5);
+  ctx.lineTo(-10, 2.5);
+  ctx.lineTo(-8, 4);
+  ctx.lineTo(-4, 3.5);
+  ctx.lineTo(2, 3);
+  ctx.lineTo(8, 2.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Cockpit
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.beginPath();
+  ctx.ellipse(1, 0, 4, 1.8, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(100,200,255,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(1, -0.2, 3, 1.3, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Front wing
+  ctx.fillStyle = car.color + 'cc';
+  ctx.fillRect(10, -5, 4, 2);
+  ctx.fillRect(10, 3, 4, 2);
+  ctx.fillRect(12, -5, 1, 10);
+
+  // Rear wing
+  ctx.fillStyle = car.color + 'bb';
+  ctx.fillRect(-12, -5, 2, 2);
+  ctx.fillRect(-12, 3, 2, 2);
+  ctx.fillRect(-11, -5, 1, 10);
+
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  // Car number label
+  ctx.fillStyle = car.color;
+  ctx.font = `bold 9px "Barlow Condensed",sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(car.name, px, py - 14);
+}
+
+// Speed model — varies with curvature for realism
+const ALGO_SPEED = {
+  astar: 1.08, bfs: 1.0, dfs: 0.93, greedy: 1.04, ucs: 1.0, ida: 1.06,
+  csp_bt: 0.97, csp_fc: 1.02, min_conflicts: 0.91,
+  minimax: 0.95, alpha_beta: 1.07,
+  expectimax: 0.93, iddfs: 1.04
+};
+
+function vLoop(){
+  if(!vRacing){redrawFrame();return;}
+  vCars.forEach((car,ci)=>{
+    if(car.finished) return;
+    const spline = car.name === 'C1' ? VTRACK1 : VTRACK2;
+    if (!spline || spline.length === 0) {
+      car.finished = true;
+      return;
+    }
+    
+    // Base speed factor (points on spline advanced per frame)
+    const baseSpeed = 1.6;
+    
+    // Corner slowing using local spline curvature
+    const idx = Math.floor(car.t * (spline.length - 1));
+    const nextIdx = Math.min(idx + 8, spline.length - 1);
+    const prevIdx = Math.max(0, idx - 8);
+    const pPt = spline[prevIdx], cPt = spline[idx], nPt = spline[nextIdx];
+    
+    let curvature = 0;
+    if (pPt && cPt && nPt) {
+      const d1x = cPt.x - pPt.x, d1y = cPt.y - pPt.y;
+      const d2x = nPt.x - cPt.x, d2y = nPt.y - cPt.y;
+      const cross = Math.abs(d1x * d2y - d1y * d2x);
+      const len = (Math.sqrt(d1x*d1x+d1y*d1y)*Math.sqrt(d2x*d2x+d2y*d2y)) || 1;
+      curvature = cross / len;
+    }
+    const cornerSlow = Math.max(0.4, 1.0 - curvature * 3.5);
+    
+    // Performance boost depending on the algorithm type
+    const boost = ALGO_SPEED[ci === 0 ? algo1 : algo2] || 1.0;
+    
+    // Minor speed variance for realism
+    const noise = 1 + (Math.sin(Date.now() * 0.005 + ci * 7) * 0.05);
+    
+    // Speed (how many points on the spline we advance per frame)
+    const speed = baseSpeed * boost * cornerSlow * noise;
+    
+    // Advance progress along spline (t is from 0.0 to 1.0)
+    car.t += speed / spline.length;
+    
+    // Simulated speedometer reading (kph)
+    car.spd = Math.round(speed * 180 * (0.8 + cornerSlow * 0.5));
+    
+    if (car.t >= 1.0) {
+      car.t = 1.0;
+      car.finished = true;
+    }
+    
+    // Record trail for F1 car glowing trail
+    car.trail.push(spline[idx]);
+    if (car.trail.length > 70) car.trail.shift();
+  });
+
+  updateLiveHUD();
+  drawVirtualScene();
+
+  const allDone = vCars.every(c => c.finished);
+  if (allDone) {
+    vRacing = false;
+    pauseMusic();
+    clearInterval(timerInterval);
+    
+    // Determine winner based on path lengths (shorter path wins)
+    const p1 = path1.length, p2 = path2.length;
+    let winner, loser;
+    if (p1 === 0 && p2 === 0) {
+      setStat('🏁 NO PATH FOUND');
+      return;
+    } else if (p1 === 0) {
+      winner = vCars[1]; loser = vCars[0];
+    } else if (p2 === 0) {
+      winner = vCars[0]; loser = vCars[1];
+    } else if (p1 <= p2) {
+      winner = vCars[0]; loser = vCars[1];
+    } else {
+      winner = vCars[1]; loser = vCars[0];
+    }
+    
+    const wAlgo = winner.name === 'C1' ? algo1 : algo2;
+    const lAlgo = loser.name === 'C1' ? algo1 : algo2;
+    
+    document.getElementById('win-name').textContent = winner.name + ' (' + wAlgo.toUpperCase() + ')';
+    document.getElementById('win-sub').textContent = 'defeated ' + loser.name + ' (' + lAlgo.toUpperCase() + ') in path efficiency!';
+    document.getElementById('winOverlay').classList.add('show');
+    setStat('🏁 RACE COMPLETE!');
+  } else {
+    vRafId = requestAnimationFrame(vLoop);
+  }
+}
+
+function updateLiveHUD(){
+  const c1=vCars[0],c2=vCars[1];
+  const leader = c1.finished && !c2.finished ? c1 : c2.finished && !c1.finished ? c2 : c1.t >= c2.t ? c1 : c2;
+  const follower = leader === c1 ? c2 : c1;
+  document.getElementById('hud-leader').textContent=leader.name;
+  
+  const gap = Math.abs(c1.t - c2.t) * 100;
+  document.getElementById('hud-gap').textContent = gap.toFixed(0) + '% DIFF';
+  
+  document.getElementById('hud-lap').textContent=Math.round(Math.max(c1.t,c2.t)*100)+'%';
+  document.getElementById('chud-lap').textContent=Math.round(Math.max(c1.t,c2.t)*100);
+  document.getElementById('chud-spd').textContent=Math.max(c1.spd||0,c2.spd||0);
+
+  document.getElementById('ls-laps1').textContent=Math.round(c1.t*100)+'%';
+  document.getElementById('ls-laps2').textContent=Math.round(c2.t*100)+'%';
+  document.getElementById('ls-spd1').textContent=(c1.spd||0)+' kph';
+  document.getElementById('ls-spd2').textContent=(c2.spd||0)+' kph';
+  document.getElementById('ls-tire1').textContent=c1.t<0.33?'FRESH':c1.t<0.66?'MEDIUM':'WORN';
+  document.getElementById('ls-tire2').textContent=c2.t<0.33?'FRESH':c2.t<0.66?'MEDIUM':'WORN';
+  document.getElementById('ls-status1').textContent=c1.finished?'FINISHED':vRacing?'RACING':'READY';
+  document.getElementById('ls-status2').textContent=c2.finished?'FINISHED':vRacing?'RACING':'READY';
+
+  const isC1Leader=leader===c1;
+  const por1=document.getElementById('por-1'),por2=document.getElementById('por-2');
+  por1.querySelector('.por-dot').style.background=isC1Leader?'var(--c1)':'var(--c2)';
+  por1.querySelector('.por-name').textContent=isC1Leader?'CAR 1':'CAR 2';
+  por1.querySelector('.por-ldr').style.display='';
+  por1.querySelector('.por-gap').textContent='';
+  por2.querySelector('.por-dot').style.background=isC1Leader?'var(--c2)':'var(--c1)';
+  por2.querySelector('.por-name').textContent=isC1Leader?'CAR 2':'CAR 1';
+  por2.querySelector('.por-gap').textContent=gap.toFixed(0)+'%';
+
+  const s1pct=Math.min(100,((c1.spd||0)/300)*100);
+  const s2pct=Math.min(100,((c2.spd||0)/300)*100);
+  document.getElementById('sb1-spd').style.width=s1pct+'%';
+  document.getElementById('sb2-spd').style.width=s2pct+'%';
+}
+
+let camMode='top',renderMode='virtual';
+
+function drawVirtualScene(){
+  const W=raceCanvas.width,H=raceCanvas.height;
+  ctx.save();
+  
+  if(camMode==='iso'){
+    ctx.setTransform(1,0,-0.22,0.78,W*0.12,-H*0.02);
+  } else if(camMode==='chase'){
+    const lead = vCars[0].finished ? vCars[1] : vCars[1].finished ? vCars[0] : (vCars[0].t >= vCars[1].t ? vCars[0] : vCars[1]);
+    const spline = lead.name === 'C1' ? VTRACK1 : VTRACK2;
+    if (spline && spline.length > 0) {
+      const idx = Math.floor(lead.t * (spline.length - 1));
+      const pt = spline[idx];
+      const scale = 1.85;
+      ctx.translate(W/2 - pt.x*scale, H/2 - pt.y*scale);
+      ctx.scale(scale, scale);
+    }
+  }
+  
+  // Draw the grid background
+  recalcLayout();
+  drawTrack();
+  
+  // Draw smooth path ribbons
+  drawSmoothRoads();
+  
+  // Draw cars
+  vCars.forEach(c=>drawVCarGrid(c));
+  
+  ctx.restore();
+}
+
+// ══════════════════════════════════════════
+//  GRID MODE
+// ══════════════════════════════════════════
+let CELL, PAD;
+function recalcLayout(){CELL=Math.floor(raceCanvas.width/Math.max(ROWS,COLS));PAD=(raceCanvas.width-CELL*COLS)/2;}
+
+const cX=(c)=>PAD+c*CELL+CELL/2;
+const cY=(r)=>PAD+r*CELL+CELL/2;
+const cellX=(c)=>PAD+c*CELL;
+const cellY=(r)=>PAD+r*CELL;
+
+function drawTrack(){
+  const W=raceCanvas.width,H=raceCanvas.height;
+  ctx.fillStyle='#060a0f';ctx.fillRect(0,0,W,H);
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const t=TRACK[r][c],x=cellX(c),y=cellY(r);
+    if(t==='#'){
+      ctx.fillStyle='#1a0606';ctx.fillRect(x,y,CELL,CELL);
+      ctx.save();ctx.beginPath();ctx.rect(x,y,CELL,CELL);ctx.clip();
+      ctx.strokeStyle='rgba(255,40,40,0.2)';ctx.lineWidth=4;
+      for(let s=-CELL;s<CELL*2;s+=12){ctx.beginPath();ctx.moveTo(x+s,y);ctx.lineTo(x+s+CELL,y+CELL);ctx.stroke();}
+      ctx.restore();
+      ctx.font=`${CELL*.32}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🚧',cX(c),cY(r));
+    } else {
+      ctx.fillStyle='#10161f';ctx.fillRect(x,y,CELL,CELL);
+      ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,CELL-1,CELL-1);
+      if(t==='S'){
+        ctx.strokeStyle='#00ff88';ctx.lineWidth=2;ctx.strokeRect(x+3,y+3,CELL-6,CELL-6);
+        ctx.font=`${CELL*.3}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🚦',cX(c),cY(r)+5);
+        ctx.fillStyle='#00ff88';ctx.font=`bold 7px "Barlow Condensed",sans-serif`;ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText('START',cX(c),y+4);
+      } else if(t==='F'){
+        ctx.strokeStyle='var(--c1)';ctx.lineWidth=2;ctx.strokeRect(x+3,y+3,CELL-6,CELL-6);
+        ctx.font=`${CELL*.3}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🏁',cX(c),cY(r)+4);
+        ctx.fillStyle='#00cfff';ctx.font=`bold 7px "Barlow Condensed",sans-serif`;ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText('FINISH',cX(c),y+4);
+      }
+    }
+  }
+}
+
+let trail1=[],trail2=[],explored1=[],explored2=[];
+let raceStep=0,raceRunning=false,raceTimer=null;
+
+function drawExplored(r,c,cn){
+  const x=cellX(c),y=cellY(r),col=cn===1?'0,150,255':'255,30,80';
+  ctx.fillStyle=`rgba(${col},0.12)`;ctx.fillRect(x+1,y+1,CELL-2,CELL-2);
+}
+function drawTrailCell(r,c,cn){
+  const col=cn===1?'0,180,255':'255,30,80';
+  ctx.fillStyle=`rgba(${col},0.08)`;ctx.fillRect(cellX(c),cellY(r),CELL,CELL);
+}
+function getDir(from,to){
+  if(!from||!to) return 0;
+  const dr=to[0]-from[0],dc=to[1]-from[1];
+  if(dc>0) return 0;if(dc<0) return Math.PI;if(dr>0) return Math.PI/2;return -Math.PI/2;
+}
+function drawCar(r,c,color,angle,label){
+  const x=cX(c),y=cY(r),cw=CELL*.4,ch=CELL*.65;
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle+Math.PI/2);
+  ctx.shadowColor=color;ctx.shadowBlur=12;
+  ctx.fillStyle=color;
+  ctx.beginPath();ctx.moveTo(0,-ch*.5);
+  ctx.bezierCurveTo(cw*.5,-ch*.35,cw*.45,ch*.1,cw*.3,ch*.5);
+  ctx.lineTo(-cw*.3,ch*.5);ctx.bezierCurveTo(-cw*.45,ch*.1,-cw*.5,-ch*.35,0,-ch*.5);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.45)';ctx.beginPath();ctx.ellipse(0,-ch*.15,cw*.15,ch*.18,0,0,Math.PI*2);ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.restore();
+}
+
+function fullRedraw(){
+  if(renderMode==='virtual'){drawVirtualScene();return;}
+  recalcLayout();drawTrack();
+  explored1.forEach(c=>{if(TRACK[c[0]][c[1]]!=='#') drawExplored(c[0],c[1],1);});
+  explored2.forEach(c=>{if(TRACK[c[0]][c[1]]!=='#') drawExplored(c[0],c[1],2);});
+  trail1.forEach(c=>{if(TRACK[c[0]][c[1]]!=='S') drawTrailCell(c[0],c[1],1);});
+  trail2.forEach(c=>{if(TRACK[c[0]][c[1]]!=='S') drawTrailCell(c[0],c[1],2);});
+  const i1=Math.min(raceStep,path1.length-1),i2=Math.min(raceStep,path2.length-1);
+  if(path1.length>0) drawCar(path1[i1][0],path1[i1][1],'#00cfff',getDir(i1>0?path1[i1-1]:null,path1[i1]),'C1');
+  if(path2.length>0) drawCar(path2[i2][0],path2[i2][1],'#ff2d6b',getDir(i2>0?path2[i2-1]:null,path2[i2]),'C2');
+}
+
+function redrawFrame(){
+  if(renderMode==='virtual'){
+    if(VTL===0) buildVirtualTrack();
+    drawVirtualScene();
+  } else {
+    recalcLayout();drawTrack();
+    if(path1.length>0) drawCar(path1[0][0],path1[0][1],'#00cfff',0,'C1');
+    if(path2.length>0) drawCar(path2[0][0],path2[0][1],'#ff2d6b',0,'C2');
+  }
+}
+
+// ══════════════════════════════════════════
+//  CONTROLS
+// ══════════════════════════════════════════
+function setStat(m){
+  const el=document.getElementById('bb-status');
+  el.textContent=m;
+  el.className=m.includes('RACE')||m.includes('🏁')?'bb-status live':'bb-status';
+}
+
+function startRace(){
+  resetRace();playMusic();
+  document.getElementById('winOverlay').classList.remove('show');
+
+  if(renderMode==='virtual'){
+    buildVirtualSplines();
+    if (VTRACK1.length === 0 && VTRACK2.length === 0) {
+      setStat('🏁 NO PATHS TO RACE');
+      return;
+    }
+    vCars[0]={t:0, trail:[],color:'#00cfff',name:'C1',algo_name:algo1.toUpperCase(),finished:false,spd:0,_speedFactor:1};
+    vCars[1]={t:0, trail:[],color:'#ff2d6b',name:'C2',algo_name:algo2.toUpperCase(),finished:false,spd:0,_speedFactor:1};
+    vRacing=true;
+    raceStartTime=Date.now();
+    timerInterval=setInterval(()=>{
+      const e=Date.now()-raceStartTime;
+      const m=Math.floor(e/60000).toString().padStart(2,'0');
+      const s=Math.floor((e%60000)/1000).toString().padStart(2,'0');
+      document.getElementById('hud-time').textContent=`${m}:${s}`;
+    },500);
+    setStat('RACING');
+    vRafId=requestAnimationFrame(vLoop);
+    return;
+  }
+
+  raceRunning=true;raceStep=0;setStat('🏁 RACING');
+  const maxS=Math.max(path1.length,path2.length);
+  if(!maxS){setStat('NO PATH');return;}
+  let speed=640;
+  function tick(){
+    if(raceStep>0){
+      if(raceStep-1<path1.length) trail1.push(path1[raceStep-1]);
+      if(raceStep-1<path2.length) trail2.push(path2[raceStep-1]);
+    }
+    fullRedraw();raceStep++;speed=Math.max(240,speed-14);
+    if(raceStep>=maxS){fullRedraw();finishRaceGrid();return;}
+    raceTimer=setTimeout(tick,speed);
+  }
+  tick();
+}
+
+function finishRaceGrid(){
+  raceRunning=false;pauseMusic();
+  const p1=path1.length,p2=path2.length;
+  let wname=p1===0&&p2===0?'NO PATH':p1===0?`C2 (${algo2.toUpperCase()})`:p2===0?`C1 (${algo1.toUpperCase()})`:p1<=p2?`C1 (${algo1.toUpperCase()})`:`C2 (${algo2.toUpperCase()})`;
+  let wsub=p1===p2?`TIE — ${p1} steps`:`${Math.min(p1||999,p2||999)} vs ${Math.max(p1||999,p2||999)} steps`;
+  document.getElementById('win-name').textContent=wname;
+  document.getElementById('win-sub').textContent=wsub;
+  document.getElementById('winOverlay').classList.add('show');
+  setStat('🏁 RACE COMPLETE!');
+}
+
+function resetRace(){
+  if(raceTimer) clearTimeout(raceTimer);
+  if(vRafId){cancelAnimationFrame(vRafId);vRafId=null;}
+  clearInterval(timerInterval);
+  vRacing=false;raceRunning=false;raceStep=0;trail1=[];trail2=[];explored1=[];explored2=[];
+  vCars.forEach((c,i)=>{c.t=0;c.trail=[];c.finished=false;c.spd=0;c._speedFactor=1;});
+  document.getElementById('winOverlay').classList.remove('show');
+  document.getElementById('hud-lap').textContent='0%';
+  document.getElementById('hud-leader').textContent='—';
+  document.getElementById('hud-gap').textContent='—';
+  document.getElementById('hud-time').textContent='00:00';
+  document.getElementById('chud-lap').textContent='0';
+  document.getElementById('chud-spd').textContent='0';
+  ['ls-laps1','ls-laps2'].forEach(id=>document.getElementById(id).textContent='0%');
+  ['ls-spd1','ls-spd2'].forEach(id=>document.getElementById(id).textContent='0 kph');
+  ['ls-tire1','ls-tire2'].forEach(id=>document.getElementById(id).textContent='FRESH');
+  ['ls-status1','ls-status2'].forEach(id=>document.getElementById(id).textContent='READY');
+  setStat('READY TO RACE');pauseMusic();
+  buildVirtualSplines();
+  redrawFrame();
+}
+
+function showTraversal(){
+  resetRace();setStat('◈ EXPLORING...');
+  const max=Math.max(trav1.length,trav2.length);let i=0;
+  function step(){
+    if(i<trav1.length) explored1.push(trav1[i]);
+    if(i<trav2.length) explored2.push(trav2[i]);
+    fullRedraw();i++;
+    if(i<max) setTimeout(step,70);
+    else{
+      document.getElementById('ne-c1').textContent=trav1.length;
+      document.getElementById('ne-c2').textContent=trav2.length;
+      setStat(`◈ C1:${trav1.length} · C2:${trav2.length} nodes`);
+    }
+  }
+  if(renderMode==='virtual'){setStat('Switch to GRID mode for traversal');return;}
+  step();
+}
+
+function setCam(c){
+  camMode=c;
+  ['top','chase','iso'].forEach(id=>{document.getElementById('cb-'+id).classList.toggle('active',id===c);});
+  redrawFrame();
+}
+
+function setMode(m){
+  renderMode=m;
+  document.getElementById('cb-virt').classList.toggle('active',m==='virtual');
+  document.getElementById('cb-grid').classList.toggle('active',m==='grid');
+  if(m==='virtual') buildVirtualSplines();
+  redrawFrame();
+}
+
+function selAlgo(car,algo){
+  document.querySelectorAll(`#pills${car} .apill`).forEach(p=>{
+    p.classList.remove('a1','a2');
+    if(p.dataset.algo===algo) p.classList.add(car===1?'a1':'a2');
+  });
+  const info=algoInfo[algo];
+  if(car===1){
+    algo1=algo;
+    document.getElementById('lp-algo1-name').textContent=algo.toUpperCase();
+    document.getElementById('ac1-name').innerHTML=info.name+(algo==='alpha_beta'?'<span class="ab-badge">α-β</span>':'');
+    document.getElementById('ac1-sub').textContent=info.group.toUpperCase()+' · '+(info.optimal?'OPTIMAL':'NON-OPTIMAL');
+    document.getElementById('sb1-opt').style.width=(info.optimal?'90':'40')+'%';
+    document.getElementById('r-inf1').textContent=info.full;
+  } else {
+    algo2=algo;
+    document.getElementById('rp-algo2-name').textContent=algo.toUpperCase();
+    document.getElementById('ac2-name').innerHTML=info.name+(algo==='alpha_beta'?'<span class="ab-badge">α-β</span>':'');
+    document.getElementById('ac2-sub').textContent=info.group.toUpperCase()+' · '+(info.optimal?'OPTIMAL':'NON-OPTIMAL');
+    document.getElementById('sb2-opt').style.width=(info.optimal?'90':'40')+'%';
+    document.getElementById('r-inf2').textContent=info.full;
+  }
+  // Show alpha-beta info box when selected
+  const showAB=algo1==='alpha_beta'||algo2==='alpha_beta';
+  document.getElementById('ab-info-box').style.display=showAB?'block':'none';
+  setStat(`CAR ${car} → ${algo.toUpperCase()} — PRESS START`);
+  updatePageLinks();
+  
+  // Dynamically fetch paths without page refresh
+  fetchPaths();
+}
+
+async function fetchPaths() {
+  setStat("LOADING PATHS...");
+  try {
+    const res = await fetch(`/get_paths?algo1=${algo1}&algo2=${algo2}`);
+    const data = await res.json();
+    path1 = data.path1;
+    path2 = data.path2;
+    trav1 = data.trav1;
+    trav2 = data.trav2;
+    
+    // Update path efficiency metrics in the sidebar
+    document.getElementById('ne-c1').textContent = trav1.length;
+    document.getElementById('ne-c2').textContent = trav2.length;
+    document.getElementById('pi-p1').textContent = path1.length;
+    document.getElementById('pi-p2').textContent = path2.length;
+    
+    if (path1.length > 0) {
+      document.getElementById('pi-e1').textContent = (trav1.length / path1.length).toFixed(1) + 'x';
+    } else {
+      document.getElementById('pi-e1').textContent = '—';
+    }
+    if (path2.length > 0) {
+      document.getElementById('pi-e2').textContent = (trav2.length / path2.length).toFixed(1) + 'x';
+    } else {
+      document.getElementById('pi-e2').textContent = '—';
+    }
+
+    // Recalculate splines for virtual mode
+    buildVirtualSplines();
+    
+    // Redraw grid/virtual frame
+    redrawFrame();
+    setStat("READY TO RACE");
+  } catch (e) {
+    setStat("ERROR LOADING PATHS");
+    console.error(e);
+  }
+}
+
+// ══════════════════════════════════════════
+//  EDITOR
+// ══════════════════════════════════════════
+let editorGrid=[],editorRows=5,editorCols=5,currentTool='wall',isPainting=false;
+const EC_SIZE=80;
+
+function openEditor(){
+  editorRows=ROWS;editorCols=COLS;
+  editorGrid=TRACK.map(r=>[...r]);
+  document.querySelector('.size-btn.active')?.classList.remove('active');
+  document.querySelector(`.size-btn[data-size="${editorRows}"]`)?.classList.add('active');
+  resizeEditorCanvas();drawEditorGrid();
+  document.getElementById('editorOverlay').classList.add('open');
+  document.getElementById('editorMsg').textContent='';
+}
+function closeEditor(){document.getElementById('editorOverlay').classList.remove('open');}
+function setTool(t){
+  currentTool=t;
+  ['wall','erase','start','finish'].forEach(n=>document.getElementById(`tool-${n}`).classList.toggle('active',n===t));
+}
+function resizeEditor(n){
+  document.querySelectorAll('.size-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`.size-btn[data-size="${n}"]`)?.classList.add('active');
+  editorRows=n;editorCols=n;
+  const ng=[];
+  for(let r=0;r<n;r++){const row=[];for(let c=0;c<n;c++) row.push(editorGrid[r]?.[c]||'.');ng.push(row);}
+  let fs=false,ff=false;
+  for(let r=0;r<n;r++) for(let c=0;c<n;c++){
+    if(ng[r][c]==='S'){if(fs) ng[r][c]='.';else fs=true;}
+    if(ng[r][c]==='F'){if(ff) ng[r][c]='.';else ff=true;}
+  }
+  if(!fs) ng[0][0]='S';if(!ff) ng[n-1][n-1]='F';
+  editorGrid=ng;resizeEditorCanvas();drawEditorGrid();
+}
+function resizeEditorCanvas(){
+  const ec=document.getElementById('editorCanvas');
+  ec.width=editorCols*EC_SIZE;ec.height=editorRows*EC_SIZE;
+}
+function drawEditorGrid(){
+  const ec=document.getElementById('editorCanvas'),ectx=ec.getContext('2d');
+  ectx.clearRect(0,0,ec.width,ec.height);
+  for(let r=0;r<editorRows;r++) for(let c=0;c<editorCols;c++){
+    const t=editorGrid[r][c],x=c*EC_SIZE,y=r*EC_SIZE;
+    if(t==='#'){
+      ectx.fillStyle='#1a0606';ectx.fillRect(x,y,EC_SIZE,EC_SIZE);
+      ectx.save();ectx.beginPath();ectx.rect(x,y,EC_SIZE,EC_SIZE);ectx.clip();
+      ectx.strokeStyle='rgba(255,40,40,0.25)';ectx.lineWidth=4;
+      for(let s=-EC_SIZE;s<EC_SIZE*2;s+=13){ectx.beginPath();ectx.moveTo(x+s,y);ectx.lineTo(x+s+EC_SIZE,y+EC_SIZE);ectx.stroke();}
+      ectx.restore();
+      ectx.font=`${EC_SIZE*.38}px serif`;ectx.textAlign='center';ectx.textBaseline='middle';ectx.fillText('🚧',x+EC_SIZE/2,y+EC_SIZE/2);
+    } else if(t==='S'){
+      ectx.fillStyle='#0a2018';ectx.fillRect(x,y,EC_SIZE,EC_SIZE);
+      ectx.strokeStyle='#00ff88';ectx.lineWidth=3;ectx.strokeRect(x+3,y+3,EC_SIZE-6,EC_SIZE-6);
+      ectx.font=`${EC_SIZE*.38}px serif`;ectx.textAlign='center';ectx.textBaseline='middle';ectx.fillText('🚦',x+EC_SIZE/2,y+EC_SIZE/2+5);
+      ectx.fillStyle='#00ff88';ectx.font=`bold 10px "Barlow Condensed",sans-serif`;ectx.textAlign='center';ectx.textBaseline='top';ectx.fillText('START',x+EC_SIZE/2,y+5);
+    } else if(t==='F'){
+      ectx.fillStyle='#081520';ectx.fillRect(x,y,EC_SIZE,EC_SIZE);
+      ectx.save();ectx.beginPath();ectx.rect(x,y,EC_SIZE,EC_SIZE);ectx.clip();
+      const sq=11;for(let ci=0;ci<EC_SIZE/sq+1;ci++) for(let ri=0;ri<EC_SIZE/sq+1;ri++) if((ci+ri)%2===0){ectx.fillStyle='rgba(255,255,255,0.08)';ectx.fillRect(x+ci*sq,y+ri*sq,sq,sq);}
+      ectx.restore();
+      ectx.strokeStyle='#00cfff';ectx.lineWidth=3;ectx.strokeRect(x+3,y+3,EC_SIZE-6,EC_SIZE-6);
+      ectx.font=`${EC_SIZE*.38}px serif`;ectx.textAlign='center';ectx.textBaseline='middle';ectx.fillText('🏁',x+EC_SIZE/2,y+EC_SIZE/2+4);
+      ectx.fillStyle='#00cfff';ectx.font=`bold 10px "Barlow Condensed",sans-serif`;ectx.textAlign='center';ectx.textBaseline='top';ectx.fillText('FINISH',x+EC_SIZE/2,y+5);
+    } else {
+      ectx.fillStyle='#10161f';ectx.fillRect(x,y,EC_SIZE,EC_SIZE);
+      ectx.strokeStyle='rgba(255,255,255,0.07)';ectx.lineWidth=2;ectx.setLineDash([6,8]);
+      ectx.beginPath();ectx.moveTo(x+EC_SIZE/2,y+6);ectx.lineTo(x+EC_SIZE/2,y+EC_SIZE-6);ectx.stroke();
+      ectx.beginPath();ectx.moveTo(x+6,y+EC_SIZE/2);ectx.lineTo(x+EC_SIZE-6,y+EC_SIZE/2);ectx.stroke();
+      ectx.setLineDash([]);
+    }
+    ectx.strokeStyle='rgba(255,255,255,0.06)';ectx.lineWidth=1;ectx.strokeRect(x+.5,y+.5,EC_SIZE-1,EC_SIZE-1);
+    ectx.font='bold 8px monospace';ectx.fillStyle='rgba(255,255,255,0.14)';ectx.textAlign='left';ectx.textBaseline='top';ectx.fillText(`${r},${c}`,x+5,y+5);
+  }
+}
+function getEditorCell(e){
+  const ec=document.getElementById('editorCanvas'),rect=ec.getBoundingClientRect();
+  const sx=ec.width/rect.width,sy=ec.height/rect.height;
+  const mx=(e.clientX-rect.left)*sx,my=(e.clientY-rect.top)*sy;
+  const c=Math.floor(mx/EC_SIZE),r=Math.floor(my/EC_SIZE);
+  if(r>=0&&r<editorRows&&c>=0&&c<editorCols) return[r,c];return null;
+}
+function paintCell(e){
+  const pos=getEditorCell(e);if(!pos) return;
+  const[r,c]=pos;
+  if(currentTool==='wall'){if(editorGrid[r][c]==='S'||editorGrid[r][c]==='F') return;editorGrid[r][c]='#';}
+  else if(currentTool==='erase'){if(editorGrid[r][c]==='S'||editorGrid[r][c]==='F') return;editorGrid[r][c]='.';}
+  else if(currentTool==='start'){for(let rr=0;rr<editorRows;rr++) for(let cc=0;cc<editorCols;cc++) if(editorGrid[rr][cc]==='S') editorGrid[rr][cc]='.';editorGrid[r][c]='S';}
+  else if(currentTool==='finish'){for(let rr=0;rr<editorRows;rr++) for(let cc=0;cc<editorCols;cc++) if(editorGrid[rr][cc]==='F') editorGrid[rr][cc]='.';editorGrid[r][c]='F';}
+  drawEditorGrid();
+}
+const ec2=document.getElementById('editorCanvas');
+ec2.addEventListener('mousedown',e=>{isPainting=true;paintCell(e);});
+ec2.addEventListener('mousemove',e=>{if(isPainting) paintCell(e);});
+ec2.addEventListener('mouseup',()=>isPainting=false);
+ec2.addEventListener('mouseleave',()=>isPainting=false);
+ec2.addEventListener('touchstart',e=>{e.preventDefault();isPainting=true;paintCell(e.touches[0]);},{passive:false});
+ec2.addEventListener('touchmove',e=>{e.preventDefault();if(isPainting) paintCell(e.touches[0]);},{passive:false});
+ec2.addEventListener('touchend',()=>isPainting=false);
+function clearEditor(){
+  for(let r=0;r<editorRows;r++) for(let c=0;c<editorCols;c++) editorGrid[r][c]='.';
+  editorGrid[0][0]='S';editorGrid[editorRows-1][editorCols-1]='F';drawEditorGrid();
+}
+function loadDefault(){
+  editorRows=5;editorCols=5;
+  editorGrid=[["S",".",".","#","."],[".","#",".",".","."],[".",".",".","#","."],[
+    "#",".","#",".","."],[".",".",".",".",    "F"]];
+  document.querySelectorAll('.size-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.size-btn[data-size="5"]')?.classList.add('active');
+  resizeEditorCanvas();drawEditorGrid();
+}
+async function saveTrack(){
+  const msg=document.getElementById('editorMsg');msg.textContent='Saving...';msg.className='';
+  try{
+    const res=await fetch('/save_track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({track:editorGrid,algo1,algo2})});
+    const data=await res.json();
+    if(data.error){msg.textContent='⚠ '+data.error;msg.className='msg-err';return;}
+    TRACK=editorGrid.map(r=>[...r]);ROWS=data.rows;COLS=data.cols;
+    path1=data.path1;path2=data.path2;trav1=data.trav1;trav2=data.trav2;
+    document.getElementById('ne-c1').textContent=trav1.length;
+    document.getElementById('ne-c2').textContent=trav2.length;
+    document.getElementById('pi-p1').textContent=path1.length;
+    document.getElementById('pi-p2').textContent=path2.length;
+    msg.textContent='✓ Track saved! Press START RACE.';msg.className='msg-ok';
+    recalcLayout();resetRace();
+    setTimeout(closeEditor,1100);
+  }catch(e){msg.textContent='⚠ '+e.message;msg.className='msg-err';}
+}
+
+// ══════════════════════════════════════════
+//  VOICE AI
+// ══════════════════════════════════════════
+function toggleVoice(){document.getElementById('vbody').classList.toggle('open');}
+function addMsg(t,w){
+  const l=document.getElementById('chatLog'),d=document.createElement('div');
+  d.className=`cmsg ${w}`;d.innerHTML=`<div class="mw">${w==='user'?'YOU':'AI TUTOR'}</div>${t}`;
+  l.appendChild(d);l.scrollTop=l.scrollHeight;
+}
+async function sendChat(){
+  const i=document.getElementById('vinp'),m=i.value.trim();if(!m) return;i.value='';addMsg(m,'user');
+  document.getElementById('vbody').classList.add('open');
+  try{
+    const r=await fetch('/ai_chat',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:m,algo1,algo2,path1_len:path1.length,path2_len:path2.length,trav1_len:trav1.length,trav2_len:trav2.length})});
+    const d=await r.json();addMsg(d.reply,'ai');
+    if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(d.reply);u.rate=0.93;speechSynthesis.speak(u);}
+  }catch(e){addMsg('Connection error.','ai');}
+}
+let recognition=null,isListening=false;
+function toggleMic(){
+  if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){addMsg('Voice needs Chrome.','ai');document.getElementById('vbody').classList.add('open');return;}
+  if(isListening){recognition&&recognition.stop();return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition=new SR();recognition.lang='en-US';recognition.interimResults=false;
+  recognition.onstart=()=>{isListening=true;document.getElementById('micBtn').classList.add('listening');document.getElementById('micBtn').textContent='🔴';document.getElementById('vbody').classList.add('open');};
+  recognition.onresult=e=>{document.getElementById('vinp').value=e.results[0][0].transcript;sendChat();};
+  recognition.onend=()=>{isListening=false;document.getElementById('micBtn').classList.remove('listening');document.getElementById('micBtn').textContent='🎙';};
+  recognition.onerror=()=>{isListening=false;document.getElementById('micBtn').classList.remove('listening');document.getElementById('micBtn').textContent='🎙';};
+  recognition.start();
+}
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+setTimeout(()=>{
+  buildVirtualSplines();
+  redrawFrame();
+  setStat('READY TO RACE');
+},100);
+</script>
+</body>
+</html>

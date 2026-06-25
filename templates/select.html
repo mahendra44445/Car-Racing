@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Race Duel — Select Algorithms</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --c1:#00e5ff;
+  --c2:#ff1a4b;
+  --gold:#ffcc00;
+  --green:#00ff9d;
+  --bg:#04060c;
+  --panel:#070b14;
+  --panel2:#090e18;
+  --border:rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.12);
+  --text:#b0c4d8;
+  --dim:#2a3a4a;
+}
+
+html,body{
+  min-height:100vh;background:var(--bg);
+  font-family:'Rajdhani',sans-serif;
+  color:var(--text);font-weight:500;
+  overflow-x:hidden;
+}
+
+/* ── ANIMATED BACKGROUND ── */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 20%, rgba(0,229,255,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 50% at 80% 80%, rgba(255,26,75,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 50% 50%, rgba(255,204,0,0.03) 0%, transparent 70%);
+  pointer-events:none;
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+  background-size:60px 60px;
+  pointer-events:none;
+  animation:gridScroll 20s linear infinite;
+}
+@keyframes gridScroll{0%{background-position:0 0}100%{background-position:60px 60px}}
+
+/* ── HEADER ── */
+.header{
+  position:relative;z-index:10;
+  text-align:center;padding:40px 20px 20px;
+}
+.badge-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:16px}
+.ea-badge{
+  background:var(--gold);color:#000;
+  font-family:'Bebas Neue',sans-serif;font-size:.85em;
+  padding:3px 10px;border-radius:2px;letter-spacing:.1em;
+}
+.flag-strip{display:flex;gap:3px}
+.flag-sq{width:10px;height:10px;border-radius:1px}
+.title-main{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(2.5em,6vw,4.5em);
+  letter-spacing:.18em;line-height:1;
+  background:linear-gradient(135deg, var(--c1) 0%, #fff 40%, var(--c2) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:6px;
+}
+.title-sub{
+  font-family:'Rajdhani',sans-serif;font-weight:600;
+  font-size:.88em;letter-spacing:.3em;
+  color:var(--dim);text-transform:uppercase;
+}
+.header-rule{
+  width:200px;height:2px;margin:20px auto 0;
+  background:linear-gradient(90deg, transparent, var(--c1), var(--c2), transparent);
+}
+
+/* ── MAIN LAYOUT ── */
+.main{
+  position:relative;z-index:10;
+  max-width:1100px;margin:0 auto;
+  padding:20px 16px 40px;
+}
+
+/* ── SECTION TITLE ── */
+.sec-label{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:1.1em;letter-spacing:.22em;
+  color:var(--dim);text-transform:uppercase;
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:16px;
+}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--border2)}
+
+/* ── SELECTION ROW ── */
+.sel-row{
+  display:grid;grid-template-columns:1fr 80px 1fr;
+  gap:0;align-items:start;margin-bottom:32px;
+}
+.vs-divider{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding-top:40px;gap:8px;
+}
+.vs-text{
+  font-family:'Bebas Neue',sans-serif;font-size:1.8em;
+  color:#1a2a3a;letter-spacing:.1em;
+}
+.vs-line{width:1px;height:40px;background:var(--border2)}
+
+/* ── CAR PANEL ── */
+.car-panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:8px;overflow:hidden;
+}
+.car-panel-hdr{
+  padding:14px 16px;
+  display:flex;align-items:center;gap:10px;
+  border-bottom:1px solid var(--border);
+}
+.car-panel-hdr.c1-hdr{background:rgba(0,229,255,0.06);border-bottom-color:rgba(0,229,255,0.2)}
+.car-panel-hdr.c2-hdr{background:rgba(255,26,75,0.06);border-bottom-color:rgba(255,26,75,0.2)}
+.car-num-badge{
+  font-family:'Bebas Neue',sans-serif;font-size:1.8em;line-height:1;
+  width:40px;height:40px;border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+}
+.c1-hdr .car-num-badge{background:rgba(0,229,255,0.15);color:var(--c1);border:1px solid rgba(0,229,255,0.3)}
+.c2-hdr .car-num-badge{background:rgba(255,26,75,0.15);color:var(--c2);border:1px solid rgba(255,26,75,0.3)}
+.car-panel-hdr-info h3{
+  font-family:'Bebas Neue',sans-serif;font-size:1.2em;
+  letter-spacing:.15em;
+}
+.c1-hdr h3{color:var(--c1)}.c2-hdr h3{color:var(--c2)}
+.car-panel-hdr-info p{
+  font-size:.65em;letter-spacing:.2em;color:var(--dim);
+  text-transform:uppercase;font-weight:700;
+}
+
+.algo-scroll{padding:12px;display:flex;flex-direction:column;gap:6px}
+
+.algo-btn{
+  width:100%;text-align:left;background:transparent;
+  border:1.5px solid rgba(255,255,255,0.05);
+  border-radius:4px;padding:10px 12px;cursor:pointer;
+  display:flex;align-items:center;gap:10px;
+  transition:all .15s;position:relative;overflow:hidden;
+}
+.algo-btn::before{
+  content:'';position:absolute;inset:0;opacity:0;transition:opacity .15s;
+}
+.c1-panel .algo-btn::before{background:rgba(0,229,255,0.06)}
+.c2-panel .algo-btn::before{background:rgba(255,26,75,0.06)}
+.algo-btn:hover::before{opacity:1}
+.algo-btn:hover{border-color:rgba(255,255,255,0.12)}
+
+.algo-btn.sel-c1{
+  border-color:var(--c1) !important;
+  background:rgba(0,229,255,0.08) !important;
+  box-shadow:0 0 16px rgba(0,229,255,0.15), inset 0 0 20px rgba(0,229,255,0.04);
+}
+.algo-btn.sel-c2{
+  border-color:var(--c2) !important;
+  background:rgba(255,26,75,0.08) !important;
+  box-shadow:0 0 16px rgba(255,26,75,0.15), inset 0 0 20px rgba(255,26,75,0.04);
+}
+
+.algo-grp-dot{
+  width:8px;height:8px;border-radius:50%;flex-shrink:0;
+  margin-top:1px;
+}
+.algo-btn-info{flex:1;min-width:0}
+.algo-btn-name{
+  font-family:'Bebas Neue',sans-serif;font-size:1.05em;
+  letter-spacing:.08em;color:#ccc;display:flex;align-items:center;gap:6px;
+}
+.algo-btn.sel-c1 .algo-btn-name{color:var(--c1)}
+.algo-btn.sel-c2 .algo-btn-name{color:var(--c2)}
+.algo-btn-full{
+  font-size:.6em;font-weight:700;letter-spacing:.12em;
+  color:var(--dim);text-transform:uppercase;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.algo-grp-tag{
+  font-size:.55em;font-weight:700;padding:2px 6px;
+  border-radius:2px;letter-spacing:.08em;text-transform:uppercase;
+  flex-shrink:0;
+}
+.grp-search{background:rgba(77,166,255,0.15);color:#4da6ff;border:1px solid rgba(77,166,255,0.3)}
+.grp-informed{background:rgba(255,215,0,0.12);color:#ffd700;border:1px solid rgba(255,215,0,0.3)}
+.grp-csp{background:rgba(255,154,68,0.12);color:#ff9a44;border:1px solid rgba(255,154,68,0.3)}
+.grp-adversarial{background:rgba(255,51,136,0.12);color:#ff3388;border:1px solid rgba(255,51,136,0.3)}
+
+.sel-tick{
+  font-size:.8em;color:var(--c1);font-family:'Bebas Neue',sans-serif;
+  opacity:0;transition:opacity .15s;flex-shrink:0;
+}
+.algo-btn.sel-c1 .sel-tick{opacity:1;color:var(--c1)}
+.algo-btn.sel-c2 .sel-tick{opacity:1;color:var(--c2)}
+
+/* ── ALGO INFO CARD ── */
+.info-row{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:32px;
+}
+.info-card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:8px;padding:16px;position:relative;overflow:hidden;
+}
+.info-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+}
+.info-card.ic1::before{background:linear-gradient(90deg,var(--c1),transparent)}
+.info-card.ic2::before{background:linear-gradient(90deg,var(--c2),transparent)}
+.ic-hdr{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.ic-dot{width:10px;height:10px;border-radius:50%}
+.ic-algo-name{
+  font-family:'Bebas Neue',sans-serif;font-size:1.5em;
+  letter-spacing:.1em;
+}
+.ic1 .ic-algo-name{color:var(--c1)}.ic2 .ic-algo-name{color:var(--c2)}
+.ic-sub{font-size:.62em;letter-spacing:.2em;color:var(--dim);font-weight:700;text-transform:uppercase;margin-bottom:14px}
+
+.ic-bar-row{margin-bottom:8px}
+.ic-bar-lbl{
+  display:flex;justify-content:space-between;
+  font-size:.6em;letter-spacing:.15em;color:var(--dim);font-weight:700;
+  text-transform:uppercase;margin-bottom:4px;
+}
+.ic-bar-val{color:#6a8aaa}
+.ic-track{height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden}
+.ic-fill{height:100%;border-radius:2px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.fill-c1{background:linear-gradient(90deg,#005577,var(--c1))}
+.fill-c2{background:linear-gradient(90deg,#660022,var(--c2))}
+.fill-gold{background:linear-gradient(90deg,#664400,var(--gold))}
+.fill-grn{background:linear-gradient(90deg,#004422,var(--green))}
+
+.ic-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.ic-tag{
+  font-size:.6em;padding:3px 8px;border-radius:2px;
+  letter-spacing:.1em;font-weight:700;text-transform:uppercase;
+}
+.tag-yes{background:rgba(0,255,157,0.1);color:var(--green);border:1px solid rgba(0,255,157,0.25)}
+.tag-no{background:rgba(255,80,80,0.08);color:#ff5050;border:1px solid rgba(255,80,80,0.2)}
+.tag-neu{background:rgba(255,255,255,0.06);color:#4a6a7a;border:1px solid rgba(255,255,255,0.1)}
+
+/* ── RACE SETTINGS ── */
+.settings-row{
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:8px;padding:14px 20px;margin-bottom:28px;
+}
+.setting-block{display:flex;align-items:center;gap:10px}
+.setting-lbl{font-size:.68em;letter-spacing:.18em;color:var(--dim);font-weight:700;text-transform:uppercase}
+.setting-btns{display:flex;gap:4px}
+.sett-btn{
+  font-family:'Rajdhani',sans-serif;font-weight:700;
+  font-size:.72em;padding:5px 12px;
+  border:1.5px solid rgba(255,255,255,0.08);
+  border-radius:3px;background:transparent;
+  color:rgba(255,255,255,0.2);cursor:pointer;
+  letter-spacing:.1em;transition:all .14s;
+}
+.sett-btn:hover{color:rgba(255,255,255,0.5);border-color:rgba(255,255,255,0.2)}
+.sett-btn.active{
+  border-color:var(--gold);color:var(--gold);
+  background:rgba(255,204,0,0.08);
+}
+.settings-sep{width:1px;height:30px;background:var(--border)}
+
+/* ── RACE BUTTON ── */
+.race-btn-wrap{text-align:center;margin-bottom:10px}
+.race-btn{
+  font-family:'Bebas Neue',sans-serif;
+  font-size:1.5em;letter-spacing:.25em;
+  padding:18px 60px;border:none;border-radius:4px;
+  cursor:pointer;position:relative;overflow:hidden;
+  background:linear-gradient(135deg, #003388 0%, var(--c1) 50%, #003388 100%);
+  background-size:200% 200%;
+  color:#000;
+  box-shadow:0 0 40px rgba(0,229,255,0.35), 0 0 80px rgba(0,229,255,0.15);
+  animation:btnPulse 3s ease infinite;
+  transition:transform .15s, box-shadow .15s;
+  text-decoration:none;display:inline-block;
+}
+.race-btn:hover{
+  transform:scale(1.05);
+  box-shadow:0 0 60px rgba(0,229,255,0.55), 0 0 100px rgba(0,229,255,0.25);
+}
+@keyframes btnPulse{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+.race-btn-sub{
+  font-size:.65em;letter-spacing:.18em;color:var(--dim);
+  margin-top:10px;font-weight:700;text-transform:uppercase;
+}
+
+/* ── COMPARISON TABLE ── */
+.compare-wrap{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:8px;overflow:hidden;margin-bottom:20px;
+}
+.compare-hdr{
+  display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr 1fr;
+  background:rgba(255,255,255,0.03);
+  border-bottom:1px solid var(--border);
+  padding:10px 16px;
+  font-size:.62em;letter-spacing:.18em;font-weight:700;
+  text-transform:uppercase;color:var(--dim);
+}
+.compare-row{
+  display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr 1fr;
+  padding:10px 16px;border-bottom:1px solid rgba(255,255,255,0.03);
+  align-items:center;transition:background .12s;
+  font-size:.78em;
+}
+.compare-row:hover{background:rgba(255,255,255,0.02)}
+.compare-row:last-child{border-bottom:none}
+.cr-name{font-family:'Bebas Neue',sans-serif;font-size:1.05em;letter-spacing:.08em;color:#ccc}
+.cr-check-yes{color:var(--green);font-weight:700}
+.cr-check-no{color:#cc3333;font-weight:700}
+.cr-group{padding:2px 7px;border-radius:2px;font-size:.85em}
+
+/* Responsive */
+@media(max-width:700px){
+  .sel-row{grid-template-columns:1fr;gap:16px}
+  .vs-divider{flex-direction:row;padding:0}
+  .vs-line{width:40px;height:1px}
+  .info-row{grid-template-columns:1fr}
+  .compare-hdr,.compare-row{grid-template-columns:1.5fr 1fr 1fr 1fr;font-size:.6em}
+  .compare-hdr span:nth-child(5),.compare-row span:nth-child(5),
+  .compare-hdr span:nth-child(6),.compare-row span:nth-child(6){display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="badge-row">
+    <span class="ea-badge">EA</span>
+    <div class="flag-strip">
+      {% for i in range(8) %}<div class="flag-sq" style="background:{% if loop.index0 % 2 == 0 %}#fff{% else %}#111{% endif %}"></div>{% endfor %}
+    </div>
+    <span style="font-family:'Bebas Neue';font-size:.8em;letter-spacing:.15em;color:#2a3a4a">SEASON 2025</span>
+    <div class="flag-strip">
+      {% for i in range(8) %}<div class="flag-sq" style="background:{% if loop.index0 % 2 == 0 %}#111{% else %}#fff{% endif %}"></div>{% endfor %}
+    </div>
+    <span class="ea-badge" style="background:var(--c2);color:#fff">DUEL</span>
+  </div>
+  <div class="title-main">AI RACE DUEL</div>
+  <div class="title-sub">Algorithm Championship · Select Your Contenders</div>
+  <div class="header-rule"></div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- ALGO SELECTION -->
+  <div class="sec-label">Choose Your Algorithms</div>
+  <div class="sel-row">
+
+    <!-- CAR 1 -->
+    <div class="car-panel c1-panel" id="car1Panel">
+      <div class="car-panel-hdr c1-hdr">
+        <div class="car-num-badge">1</div>
+        <div class="car-panel-hdr-info">
+          <h3 id="c1-selected-name">{{ algo_info[algo1]['name'] }}</h3>
+          <p>CAR 1 · CYAN RACER</p>
+        </div>
+      </div>
+      <div class="algo-scroll">
+        {% for a in algo_list %}
+        <button class="algo-btn {% if a==algo1 %}sel-c1{% endif %}"
+                id="c1-btn-{{a}}"
+                onclick="selectAlgo(1,'{{a}}')"
+                data-algo="{{a}}">
+          <div class="algo-grp-dot" style="background:{{algo_info[a]['color']}}"></div>
+          <div class="algo-btn-info">
+            <div class="algo-btn-name">
+              {{algo_info[a]['name']}}
+              {% if a=='alpha_beta' %}<span style="font-size:.7em;color:#ff8800;font-family:Rajdhani">α-β</span>{% endif %}
+            </div>
+            <div class="algo-btn-full">{{algo_info[a]['full']}}</div>
+          </div>
+          <span class="algo-grp-tag grp-{{algo_info[a]['group']}}">{{algo_info[a]['group']}}</span>
+          <span class="sel-tick">✓</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- VS -->
+    <div class="vs-divider">
+      <div class="vs-line"></div>
+      <div class="vs-text">VS</div>
+      <div class="vs-line"></div>
+    </div>
+
+    <!-- CAR 2 -->
+    <div class="car-panel c2-panel" id="car2Panel">
+      <div class="car-panel-hdr c2-hdr">
+        <div class="car-num-badge" style="color:var(--c2);border-color:rgba(255,26,75,0.3);background:rgba(255,26,75,0.15)">2</div>
+        <div class="car-panel-hdr-info">
+          <h3 id="c2-selected-name" style="color:var(--c2)">{{ algo_info[algo2]['name'] }}</h3>
+          <p>CAR 2 · RED RACER</p>
+        </div>
+      </div>
+      <div class="algo-scroll">
+        {% for a in algo_list %}
+        <button class="algo-btn {% if a==algo2 %}sel-c2{% endif %}"
+                id="c2-btn-{{a}}"
+                onclick="selectAlgo(2,'{{a}}')"
+                data-algo="{{a}}">
+          <div class="algo-grp-dot" style="background:{{algo_info[a]['color']}}"></div>
+          <div class="algo-btn-info">
+            <div class="algo-btn-name">
+              {{algo_info[a]['name']}}
+              {% if a=='alpha_beta' %}<span style="font-size:.7em;color:#ff8800;font-family:Rajdhani">α-β</span>{% endif %}
+            </div>
+            <div class="algo-btn-full">{{algo_info[a]['full']}}</div>
+          </div>
+          <span class="algo-grp-tag grp-{{algo_info[a]['group']}}">{{algo_info[a]['group']}}</span>
+          <span class="sel-tick">✓</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- INFO CARDS -->
+  <div class="sec-label">Algorithm Details</div>
+  <div class="info-row">
+    <div class="info-card ic1">
+      <div class="ic-hdr">
+        <div class="ic-dot" style="background:var(--c1);box-shadow:0 0 8px var(--c1)"></div>
+        <div>
+          <div class="ic-algo-name" id="ic1-name">{{ algo_info[algo1]['name'] }}</div>
+        </div>
+      </div>
+      <div class="ic-sub" id="ic1-sub">{{ algo_info[algo1]['group']|upper }} · {{ algo_info[algo1]['full'] }}</div>
+      <div class="ic-bar-row">
+        <div class="ic-bar-lbl"><span>SPEED</span><span class="ic-bar-val" id="ic1-spd-val">—</span></div>
+        <div class="ic-track"><div class="ic-fill fill-c1" id="ic1-spd-bar" style="width:70%"></div></div>
+      </div>
+      <div class="ic-bar-row">
+        <div class="ic-bar-lbl"><span>OPTIMALITY</span><span class="ic-bar-val" id="ic1-opt-val">—</span></div>
+        <div class="ic-track"><div class="ic-fill fill-grn" id="ic1-opt-bar" style="width:{{ '90' if algo_info[algo1]['optimal'] else '35' }}%"></div></div>
+      </div>
+      <div class="ic-bar-row">
+        <div class="ic-bar-lbl"><span>EXPLORATION</span><span class="ic-bar-val" id="ic1-exp-val">—</span></div>
+        <div class="ic-track"><div class="ic-fill fill-gold" id="ic1-exp-bar" style="width:55%"></div></div>
+      </div>
+      <div class="ic-tags" id="ic1-tags">
+        <span class="ic-tag {{ 'tag-yes' if algo_info[algo1]['optimal'] else 'tag-no' }}">{{ '✓ Optimal' if algo_info[algo1]['optimal'] else '✗ Non-Optimal' }}</span>
+        <span class="ic-tag {{ 'tag-yes' if algo_info[algo1]['complete'] else 'tag-no' }}">{{ '✓ Complete' if algo_info[algo1]['complete'] else '✗ Incomplete' }}</span>
+        <span class="ic-tag tag-neu">{{ algo_info[algo1]['group']|upper }}</span>
+      </div>
+    </div>
+
+    <div class="info-card ic2">
+      <div class="ic-hdr">
+        <div class="ic-dot" style="background:var(--c2);box-shadow:0 0 8px var(--c2)"></div>
+        <div>
+          <div class="ic-algo-name" id="ic2-name">{{ algo_info[algo2]['name'] }}</div>
+        </div>
+      </div>
+      <div class="ic-sub" id="ic2-sub">{{ algo_info[algo2]['group']|upper }} · {{ algo_info[algo2]['full'] }}</div>
+      <div class="ic-bar-row">
+        <div class="ic-bar-lbl"><span>SPEED</span><span class="ic-bar-val" id="ic2-spd-val">—</span></div>
+        <div class="ic-track"><div class="ic-fill fill-c2" id="ic2-spd-bar" style="width:60%"></div></div>
+      </div>
+      <div class="ic-bar-row">
+        <div class="ic-bar-lbl"><span>OPTIMALITY</span><span class="ic-bar-val" id="ic2-opt-val">—</span></div>
+        <div class="ic-track"><div class="ic-fill fill-grn" id="ic2-opt-bar" style="width:{{ '90' if algo_info[algo2]['optimal'] else '35' }}%"></div></div>
+      </div>
+      <div class="ic-bar-row">
+        <div class="ic-bar-lbl"><span>EXPLORATION</span><span class="ic-bar-val" id="ic2-exp-val">—</span></div>
+        <div class="ic-track"><div class="ic-fill fill-gold" id="ic2-exp-bar" style="width:70%"></div></div>
+      </div>
+      <div class="ic-tags" id="ic2-tags">
+        <span class="ic-tag {{ 'tag-yes' if algo_info[algo2]['optimal'] else 'tag-no' }}">{{ '✓ Optimal' if algo_info[algo2]['optimal'] else '✗ Non-Optimal' }}</span>
+        <span class="ic-tag {{ 'tag-yes' if algo_info[algo2]['complete'] else 'tag-no' }}">{{ '✓ Complete' if algo_info[algo2]['complete'] else '✗ Incomplete' }}</span>
+        <span class="ic-tag tag-neu">{{ algo_info[algo2]['group']|upper }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RACE SETTINGS -->
+  <div class="sec-label">Race Settings</div>
+  <div class="settings-row">
+    <div class="setting-block">
+      <span class="setting-lbl">Laps</span>
+      <div class="setting-btns">
+        <button class="sett-btn" onclick="setSetting('laps',1,this)">1</button>
+        <button class="sett-btn active" onclick="setSetting('laps',3,this)">3</button>
+        <button class="sett-btn" onclick="setSetting('laps',5,this)">5</button>
+      </div>
+    </div>
+    <div class="settings-sep"></div>
+    <div class="setting-block">
+      <span class="setting-lbl">Track</span>
+      <div class="setting-btns">
+        <button class="sett-btn active" onclick="setSetting('track','default',this)">Default</button>
+        <button class="sett-btn" onclick="setSetting('track','custom',this)">Custom</button>
+      </div>
+    </div>
+    <div class="settings-sep"></div>
+    <div class="setting-block">
+      <span class="setting-lbl">Camera</span>
+      <div class="setting-btns">
+        <button class="sett-btn active" onclick="setSetting('cam','top',this)">Top</button>
+        <button class="sett-btn" onclick="setSetting('cam','chase',this)">Chase</button>
+        <button class="sett-btn" onclick="setSetting('cam','iso',this)">ISO</button>
+      </div>
+    </div>
+    <div class="settings-sep"></div>
+    <div class="setting-block" style="margin-left:auto">
+      <span class="setting-lbl" style="color:#1a3a3a">Path found:</span>
+      <span style="font-family:'JetBrains Mono';font-size:.75em;color:var(--c1)" id="c1-path-stat">C1: {{car1_path|length}} steps</span>
+      <span style="color:#1a2a3a;font-size:.8em">·</span>
+      <span style="font-family:'JetBrains Mono';font-size:.75em;color:var(--c2)" id="c2-path-stat">C2: {{car2_path|length}} steps</span>
+    </div>
+  </div>
+
+  <!-- RACE BUTTON -->
+  <div class="race-btn-wrap">
+    <a id="raceLink" class="race-btn" href="/race?algo1={{algo1}}&algo2={{algo2}}&laps=3&cam=top">
+      ▶ RACE NOW
+    </a>
+    <div class="race-btn-sub">Both cars start at same position · {{ algo_info[algo1]['name'] }} vs {{ algo_info[algo2]['name'] }}</div>
+  </div>
+
+  <!-- COMPARISON TABLE -->
+  <div class="sec-label">Full Algorithm Comparison</div>
+  <div class="compare-wrap">
+    <div class="compare-hdr">
+      <span>ALGORITHM</span>
+      <span>GROUP</span>
+      <span>OPTIMAL</span>
+      <span>COMPLETE</span>
+      <span>EXPLORES</span>
+      <span>BEST FOR</span>
+    </div>
+    {% for a, info in algo_info.items() %}
+    <div class="compare-row" style="cursor:pointer" onclick="quickSelect('{{a}}')">
+      <span class="cr-name" style="color:{{info['color']}}">{{info['name']}}</span>
+      <span><span class="algo-grp-tag grp-{{info['group']}}">{{info['group']}}</span></span>
+      <span class="{{ 'cr-check-yes' if info['optimal'] else 'cr-check-no' }}">{{ '✓ Yes' if info['optimal'] else '✗ No' }}</span>
+      <span class="{{ 'cr-check-yes' if info['complete'] else 'cr-check-no' }}">{{ '✓ Yes' if info['complete'] else '✗ No' }}</span>
+      <span style="font-family:'JetBrains Mono';font-size:.9em;color:#3a5a6a">{% if info['group']=='search' %}medium{% elif info['group']=='informed' %}low{% elif info['group']=='csp' %}low{% else %}high{% endif %}</span>
+      <span style="color:#2a4a5a;font-size:.9em">{% if info['group']=='search' %}Guaranteed path{% elif info['group']=='informed' %}Heuristic speed{% elif info['group']=='csp' %}Constraint solving{% else %}Game trees{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<script>
+const algoInfo = {{ algo_info|tojson }};
+let sel1 = "{{algo1}}", sel2 = "{{algo2}}";
+let settings = {laps:3, track:'default', cam:'top'};
+
+const ALGO_SPEEDS = {
+  astar:82,bfs:70,dfs:55,greedy:76,ucs:70,ida:78,
+  csp_bt:60,csp_fc:72,min_conflicts:50,
+  minimax:62,alpha_beta:80,expectimax:58,iddfs:74
+};
+const ALGO_EXPLORE = {
+  astar:42,bfs:85,dfs:95,greedy:38,ucs:80,ida:55,
+  csp_bt:55,csp_fc:45,min_conflicts:60,
+  minimax:88,alpha_beta:48,expectimax:72,iddfs:65
+};
+
+function selectAlgo(car, algo) {
+  const cls = car===1 ? 'sel-c1':'sel-c2';
+  document.querySelectorAll(`.c${car}-panel .algo-btn`).forEach(b=>{
+    b.classList.remove(cls);
+  });
+  document.getElementById(`c${car}-btn-${algo}`).classList.add(cls);
+
+  if(car===1){ sel1=algo; } else { sel2=algo; }
+
+  updateInfoCard(car, algo);
+  updateRaceLink();
+}
+
+function updateInfoCard(car, algo) {
+  const info = algoInfo[algo];
+  const pfx = `ic${car}`;
+  document.getElementById(`${pfx}-name`).textContent = info.name;
+  document.getElementById(`${pfx}-sub`).textContent = info.group.toUpperCase() + ' · ' + info.full;
+
+  const spd = ALGO_SPEEDS[algo]||65;
+  const exp = ALGO_EXPLORE[algo]||60;
+  const opt = info.optimal ? 92 : 35;
+
+  document.getElementById(`${pfx}-spd-bar`).style.width = spd+'%';
+  document.getElementById(`${pfx}-opt-bar`).style.width = opt+'%';
+  document.getElementById(`${pfx}-exp-bar`).style.width = exp+'%';
+  document.getElementById(`${pfx}-spd-val`).textContent = spd+'%';
+  document.getElementById(`${pfx}-opt-val`).textContent = opt+'%';
+  document.getElementById(`${pfx}-exp-val`).textContent = exp+'%';
+
+  const color = car===1 ? 'var(--c1)':'var(--c2)';
+  document.getElementById(`${pfx}-name`).style.color = color;
+
+  const tagsHtml =
+    `<span class="ic-tag ${info.optimal?'tag-yes':'tag-no'}">${info.optimal?'✓ Optimal':'✗ Non-Optimal'}</span>` +
+    `<span class="ic-tag ${info.complete?'tag-yes':'tag-no'}">${info.complete?'✓ Complete':'✗ Incomplete'}</span>` +
+    `<span class="ic-tag tag-neu">${info.group.toUpperCase()}</span>`;
+  document.getElementById(`${pfx}-tags`).innerHTML = tagsHtml;
+
+  document.getElementById(`c${car}-selected-name`).textContent = info.name;
+
+  // fetch new path stats
+  fetch(`/path_stat?algo1=${sel1}&algo2=${sel2}`)
+    .then(r=>r.json())
+    .then(d=>{
+      document.getElementById('c1-path-stat').textContent = `C1: ${d.p1} steps`;
+      document.getElementById('c2-path-stat').textContent = `C2: ${d.p2} steps`;
+    }).catch(()=>{});
+}
+
+function updateRaceLink() {
+  document.getElementById('raceLink').href =
+    `/race?algo1=${sel1}&algo2=${sel2}&laps=${settings.laps}&cam=${settings.cam}`;
+  const a1 = algoInfo[sel1], a2 = algoInfo[sel2];
+  document.querySelector('.race-btn-sub').textContent =
+    `Both cars start at same position · ${a1.name} vs ${a2.name}`;
+}
+
+function setSetting(key, val, btn) {
+  settings[key] = val;
+  btn.closest('.setting-btns').querySelectorAll('.sett-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(key==='track' && val==='custom') {
+    window.location.href = '/editor';
+    return;
+  }
+  updateRaceLink();
+}
+
+function quickSelect(algo) {
+  // Quick-select for car 1 if algo not already in car 2
+  if(sel2 !== algo) { selectAlgo(1, algo); }
+  else if(sel1 !== algo) { selectAlgo(2, algo); }
+}
+
+// Init bars on load
+window.addEventListener('DOMContentLoaded', ()=>{
+  updateInfoCard(1, sel1);
+  updateInfoCard(2, sel2);
+});
+</script>
+</body>
+</html>

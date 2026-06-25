@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Race Duel — Deep Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --c1:#00cfff;--c2:#ff2d6b;
+  --gold:#ffc400;--green:#00ff88;--purple:#bf5fff;--orange:#ff8800;
+  --dark:#060a0f;--panel:#090d14;--panel2:#0b1018;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.1);
+  --text:#c8d4e0;--dim:#2a3a4a;
+}
+html,body{background:var(--dark);font-family:'Barlow Condensed',sans-serif;color:var(--text);min-height:100vh;}
+a{color:inherit;text-decoration:none}
+
+/* TOPBAR */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;gap:12px;padding:0 20px;height:50px;
+  background:rgba(4,8,14,.97);border-bottom:1px solid var(--border2);
+  backdrop-filter:blur(20px);
+}
+.brand{font-family:'Bebas Neue';font-size:1.15em;letter-spacing:.2em;}
+.brand .ai{color:var(--c1)}.brand .rest{color:#fff}
+.tnav{display:flex;gap:4px;margin-left:auto}
+.tnav a{font-size:.68em;font-weight:700;letter-spacing:.12em;padding:6px 14px;
+  border:1.5px solid var(--border2);border-radius:2px;color:#3a5a6a;
+  transition:all .14s;text-transform:uppercase}
+.tnav a:hover{color:#8ab0c0;border-color:#3a5a6a}
+.tnav a.active{border-color:var(--c1);color:var(--c1);background:rgba(0,207,255,.08)}
+
+/* HERO */
+.hero{
+  padding:40px 24px 24px;max-width:1200px;margin:0 auto;
+  display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+}
+.hero-text h1{font-family:'Bebas Neue';font-size:2.8em;letter-spacing:.15em;line-height:1;}
+.hero-text h1 .hl1{color:var(--c1)}.hero-text h1 .hl2{color:var(--c2)}
+.hero-text p{font-size:.82em;color:#3a5a6a;margin-top:6px;letter-spacing:.08em;line-height:1.6;max-width:500px;}
+.hero-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.hbadge{font-size:.6em;font-weight:700;padding:4px 10px;border-radius:2px;letter-spacing:.1em;text-transform:uppercase}
+.hb-search{background:rgba(77,166,255,.12);color:#4da6ff;border:1px solid rgba(77,166,255,.3)}
+.hb-informed{background:rgba(255,215,0,.1);color:#ffd700;border:1px solid rgba(255,215,0,.25)}
+.hb-csp{background:rgba(255,136,0,.1);color:#ff8800;border:1px solid rgba(255,136,0,.25)}
+.hb-adv{background:rgba(255,45,107,.1);color:#ff2d6b;border:1px solid rgba(255,45,107,.25)}
+.hb-prob{background:rgba(191,95,255,.1);color:#bf5fff;border:1px solid rgba(191,95,255,.25)}
+.hero-vs{flex-shrink:0;text-align:center;padding:14px 20px;
+  background:var(--panel);border:1px solid var(--border2);border-radius:6px}
+.hero-vs .n1{font-family:'Bebas Neue';font-size:1.6em;color:var(--c1)}
+.hero-vs .n2{font-family:'Bebas Neue';font-size:1.6em;color:var(--c2)}
+.hero-vs .vs{font-size:.6em;color:var(--dim);letter-spacing:.15em}
+.hero-vs .st{font-size:.62em;color:#1a3a4a;margin-top:4px;font-family:'JetBrains Mono'}
+
+/* MAIN */
+.main{max-width:1200px;margin:0 auto;padding:0 24px 60px;display:flex;flex-direction:column;gap:32px}
+
+/* SECTION */
+.sec{background:var(--panel);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.sec-hdr{
+  display:flex;align-items:center;gap:12px;padding:14px 18px;
+  border-bottom:1px solid var(--border);
+  background:rgba(255,255,255,.02);cursor:pointer;
+}
+.sec-hdr-icon{font-size:1.1em;flex-shrink:0}
+.sec-hdr-text{flex:1}
+.sec-hdr-title{font-family:'Bebas Neue';font-size:1.15em;letter-spacing:.12em}
+.sec-hdr-sub{font-size:.6em;letter-spacing:.15em;color:var(--dim);text-transform:uppercase;margin-top:1px}
+.sec-toggle{font-size:.8em;color:var(--dim);transition:transform .2s}
+.sec-toggle.open{transform:rotate(180deg)}
+.sec-body{padding:18px;display:none}
+.sec-body.open{display:block}
+
+/* GRID LAYOUTS */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+@media(max-width:800px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+
+/* CARDS */
+.card{background:var(--panel2);border:1px solid var(--border);border-radius:4px;padding:14px}
+.card-title{font-family:'Bebas Neue';font-size:1em;letter-spacing:.1em;margin-bottom:8px}
+.card-body{font-size:.72em;line-height:1.9;color:#4a6a7a}
+.card-body b{color:#8aaabb;font-weight:600}
+.card-body code{font-family:'JetBrains Mono';font-size:.88em;color:var(--gold);background:rgba(255,196,0,.06);padding:1px 5px;border-radius:2px}
+
+/* COMPARISON HEADER */
+.cmp-hdr{display:flex;gap:0;margin-bottom:16px}
+.cmp-c1-hdr,.cmp-c2-hdr{flex:1;padding:10px 14px;font-family:'Bebas Neue';font-size:1.1em;letter-spacing:.1em;display:flex;align-items:center;gap:8px}
+.cmp-c1-hdr{background:rgba(0,207,255,.08);border-top:2px solid var(--c1);color:var(--c1);border-radius:4px 0 0 4px}
+.cmp-c2-hdr{background:rgba(255,45,107,.08);border-top:2px solid var(--c2);color:var(--c2);border-radius:0 4px 4px 0}
+.cmp-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* EVAL BARS */
+.eval-row{margin-bottom:10px}
+.eval-lbl{display:flex;justify-content:space-between;font-size:.62em;letter-spacing:.12em;color:var(--dim);margin-bottom:4px}
+.eval-val{font-family:'JetBrains Mono';font-size:.9em}
+.eval-track{height:8px;background:rgba(255,255,255,.04);border-radius:4px;overflow:hidden;display:flex}
+.eval-fill{height:100%;border-radius:4px;transition:width .8s ease;min-width:2px}
+
+/* BENCHMARK TABLE */
+.bench-table{width:100%;border-collapse:collapse;font-size:.7em}
+.bench-table th{
+  text-align:left;padding:8px 10px;
+  font-size:.6em;letter-spacing:.18em;color:var(--dim);
+  text-transform:uppercase;border-bottom:1px solid var(--border2);
+  font-weight:700;
+}
+.bench-table td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.02);vertical-align:middle}
+.bench-table tr:hover td{background:rgba(255,255,255,.02)}
+.bench-table tr.hl1 td{background:rgba(0,207,255,.05)}
+.bench-table tr.hl2 td{background:rgba(255,45,107,.05)}
+.algo-name-cell{font-family:'Bebas Neue';letter-spacing:.08em;font-size:1.1em}
+.grp-badge{font-size:.55em;padding:2px 6px;border-radius:2px;letter-spacing:.08em;font-weight:700;text-transform:uppercase}
+.grp-search{background:rgba(77,166,255,.12);color:#4da6ff;border:1px solid rgba(77,166,255,.25)}
+.grp-informed{background:rgba(255,215,0,.1);color:#ffd700;border:1px solid rgba(255,215,0,.2)}
+.grp-csp{background:rgba(255,136,0,.1);color:#ff8800;border:1px solid rgba(255,136,0,.2)}
+.grp-adversarial{background:rgba(255,45,107,.1);color:#ff2d6b;border:1px solid rgba(255,45,107,.2)}
+.bench-bar-wrap{width:100px;height:6px;background:rgba(255,255,255,.04);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px}
+.bench-bar{height:100%;border-radius:3px;background:var(--c1)}
+.ok-yes{color:var(--green);font-weight:700}.ok-no{color:#cc3333;font-weight:700}
+.mono{font-family:'JetBrains Mono';font-size:.88em}
+.gold{color:var(--gold)}.cyan{color:var(--c1)}.red{color:var(--c2)}.grn{color:var(--green)}.pur{color:var(--purple)}.orn{color:var(--orange)}
+
+/* PEAS TABLE */
+.peas-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.peas-card{background:var(--panel2);border:1px solid var(--border);border-radius:4px;padding:12px}
+.peas-letter{font-family:'Bebas Neue';font-size:2em;line-height:1;margin-bottom:4px}
+.P-ltr{color:var(--gold)}.E-ltr{color:var(--c1)}.A-ltr{color:var(--green)}.S-ltr{color:var(--c2)}
+.peas-name{font-size:.65em;letter-spacing:.18em;color:var(--dim);text-transform:uppercase;margin-bottom:8px}
+.peas-items{display:flex;flex-direction:column;gap:4px}
+.peas-item{font-size:.68em;padding:5px 8px;background:rgba(255,255,255,.02);border-radius:3px;border-left:2px solid;line-height:1.5}
+.pi-P{border-color:var(--gold);color:#c0a030}.pi-E{border-color:var(--c1);color:#4a8090}
+.pi-A{border-color:var(--green);color:#4a9070}.pi-S{border-color:var(--c2);color:#904060}
+
+/* TREE DIAGRAM */
+.tree-wrap{overflow-x:auto;padding:8px 0}
+.tree-svg{min-width:560px}
+
+/* CUTOFF TABLE */
+.ct-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ct-card{background:var(--panel2);border:1px solid var(--border);border-radius:4px;padding:12px;position:relative;overflow:hidden}
+.ct-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.ct1::before{background:var(--c1)}.ct2::before{background:var(--green)}
+.ct3::before{background:var(--c2)}.ct4::before{background:var(--orange)}
+.ct-id{font-family:'Bebas Neue';font-size:1.6em;line-height:1;margin-bottom:4px}
+.ct1 .ct-id{color:var(--c1)}.ct2 .ct-id{color:var(--green)}
+.ct3 .ct-id{color:var(--c2)}.ct4 .ct-id{color:var(--orange)}
+.ct-name{font-size:.62em;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.ct-desc{font-size:.68em;line-height:1.7;color:#3a5a6a}
+.ct-code{font-family:'JetBrains Mono';font-size:.62em;background:rgba(255,255,255,.03);border-radius:3px;padding:6px 8px;margin-top:8px;color:#5a8aaa;line-height:1.8;border:1px solid var(--border)}
+@media(max-width:800px){.ct-grid{grid-template-columns:1fr 1fr}}
+
+/* CONSTRAINTS */
+.cst-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.cst-row:last-child{border-bottom:none}
+.cst-id{font-family:'Bebas Neue';font-size:1.1em;color:var(--orange);width:28px;flex-shrink:0}
+.cst-name{font-size:.72em;font-weight:700;letter-spacing:.1em;color:#8a9aaa;min-width:130px;flex-shrink:0}
+.cst-rule{font-size:.68em;font-family:'JetBrains Mono';color:#4a6a7a;flex:1}
+.cst-status{font-size:.6em;padding:3px 8px;border-radius:2px;font-weight:700;letter-spacing:.08em;flex-shrink:0}
+.st-active{background:rgba(0,207,255,.1);color:var(--c1);border:1px solid rgba(0,207,255,.25)}
+.st-satisfied{background:rgba(0,255,136,.08);color:var(--green);border:1px solid rgba(0,255,136,.2)}
+.st-violated{background:rgba(255,45,107,.1);color:var(--c2);border:1px solid rgba(255,45,107,.25)}
+.cst-detail{font-size:.6em;color:#1a3a4a;margin-left:4px;font-family:'JetBrains Mono'}
+
+/* ENV PROPERTY TABLE */
+.env-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.env-item{display:flex;align-items:center;gap:10px;padding:10px;background:var(--panel2);border:1px solid var(--border);border-radius:4px}
+.env-key{font-size:.6em;font-weight:700;letter-spacing:.15em;color:var(--dim);text-transform:uppercase;width:110px;flex-shrink:0}
+.env-val{font-size:.72em;color:#7a9aaa;font-family:'Barlow Condensed';font-weight:600}
+.env-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* PROB SECTION */
+.prob-card{background:var(--panel2);border:1px solid var(--border);border-radius:4px;padding:14px;font-size:.7em;line-height:2;color:#3a5a6a}
+.prob-card code{font-family:'JetBrains Mono';font-size:.9em;color:var(--gold);background:rgba(255,196,0,.05);padding:1px 5px;border-radius:2px}
+.prob-card .formula{font-family:'JetBrains Mono';display:block;margin:8px 0;padding:8px 12px;background:rgba(255,255,255,.03);border-radius:3px;border-left:2px solid var(--purple);color:var(--purple);font-size:.9em}
+.prob-card b{color:#6a8a9a}
+
+/* TIMELINE */
+.phase-row{display:flex;gap:12px;position:relative;padding-left:20px;margin-bottom:14px}
+.phase-row::before{content:'';position:absolute;left:7px;top:0;bottom:0;width:1px;background:var(--border2)}
+.phase-dot{width:15px;height:15px;border-radius:50%;flex-shrink:0;margin-top:2px;border:2px solid;position:relative;z-index:1;background:var(--dark)}
+.phase-body{flex:1}
+.phase-label{font-family:'Bebas Neue';font-size:.9em;letter-spacing:.12em;margin-bottom:4px}
+.phase-desc{font-size:.65em;line-height:1.8;color:#3a5a6a}
+
+/* KR CARDS */
+.kr-types{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kr-card{background:var(--panel2);border:1px solid var(--border);border-radius:4px;padding:12px;text-align:center}
+.kr-icon{font-size:1.6em;margin-bottom:6px}
+.kr-name{font-family:'Bebas Neue';font-size:.95em;letter-spacing:.1em;margin-bottom:6px}
+.kr-desc{font-size:.62em;color:#3a5a6a;line-height:1.7}
+@media(max-width:800px){.kr-types,.ct-grid{grid-template-columns:1fr 1fr}}
+
+/* FLOAT BACK BTN */
+.back-row{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap}
+.nav-btn{font-family:'Barlow Condensed';font-weight:700;font-size:.72em;padding:8px 16px;border:1.5px solid var(--border2);border-radius:2px;color:#3a5a6a;background:transparent;cursor:pointer;letter-spacing:.1em;transition:all .14s;text-transform:uppercase}
+.nav-btn:hover{color:#8ab0c0;border-color:#3a5a6a}
+.nav-btn.primary{background:linear-gradient(135deg,#003399,var(--c1));color:#000;border:none}
+.nav-btn.primary:hover{box-shadow:0 0 20px rgba(0,207,255,.4);transform:scale(1.03)}
+.nav-btn.secondary{border-color:var(--c2);color:var(--c2)}
+
+/* SEARCH FAMILY TABS */
+.tab-row{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+.tab-btn{font-size:.65em;font-weight:700;padding:6px 12px;border:1.5px solid var(--border);border-radius:2px;background:transparent;color:var(--dim);cursor:pointer;letter-spacing:.1em;text-transform:uppercase;transition:all .14s}
+.tab-btn:hover{color:#7a9aaa;border-color:#3a5a6a}
+.tab-btn.active{border-color:var(--c1);color:var(--c1);background:rgba(0,207,255,.07)}
+.tab-panel{display:none}.tab-panel.active{display:block}
+
+/* MINI CODE */
+.code-block{font-family:'JetBrains Mono';font-size:.66em;background:rgba(0,0,0,.4);border:1px solid var(--border2);border-radius:4px;padding:12px 14px;line-height:2;color:#5a7a8a;margin-top:8px;overflow-x:auto;white-space:pre}
+.code-block .kw{color:#00cfff}.code-block .fn{color:#ffd700}.code-block .cm{color:#2a3a4a}
+.code-block .st{color:#00ff88}.code-block .nm{color:#bf5fff}
+
+/* PULSE DOT */
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 1.8s infinite;display:inline-block;margin-right:6px;vertical-align:middle}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="brand"><span class="ai">AI</span><span class="rest"> RACE DUEL</span></div>
+  <div class="tnav">
+    <a href="/">SELECT</a>
+    <a href="/race?algo1={{algo1}}&algo2={{algo2}}">RACE</a>
+    <a href="/analysis?algo1={{algo1}}&algo2={{algo2}}" class="active">ANALYSIS</a>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-text">
+    <h1>DEEP<br><span class="hl1">AI</span> <span class="hl2">ANALYSIS</span></h1>
+    <p>Full breakdown of every algorithm, AI concept, complexity class, and decision principle implemented in this race simulation.</p>
+    <div class="hero-badges">
+      <span class="hbadge hb-search">Search</span>
+      <span class="hbadge hb-informed">Informed</span>
+      <span class="hbadge hb-csp">CSP</span>
+      <span class="hbadge hb-adv">Adversarial</span>
+      <span class="hbadge hb-prob">Probabilistic</span>
+    </div>
+  </div>
+  <div class="hero-vs">
+    <div class="n1">{{algo_info[algo1]['name']}}</div>
+    <div class="vs">VS</div>
+    <div class="n2">{{algo_info[algo2]['name']}}</div>
+    <div class="st">
+      C1: {{path1|length}} steps / {{trav1|length}} nodes / {{ms1}}ms<br>
+      C2: {{path2|length}} steps / {{trav2|length}} nodes / {{ms2}}ms
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- NAV -->
+  <div class="back-row">
+    <a href="/race?algo1={{algo1}}&algo2={{algo2}}" class="nav-btn primary">▶ BACK TO RACE</a>
+    <a href="/" class="nav-btn secondary">← CHANGE ALGOS</a>
+    <span style="font-size:.65em;color:var(--dim);align-self:center;font-family:'JetBrains Mono'">
+      <span class="live-dot"></span>Live data from current track · {{algo_info[algo1]['name']}} vs {{algo_info[algo2]['name']}}
+    </span>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- 1. HEAD-TO-HEAD COMPARISON            -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="sec" id="sec-h2h">
+    <div class="sec-hdr" onclick="toggle('sec-h2h')">
+      <span class="sec-hdr-icon">⚔</span>
+      <div class="sec-hdr-text">
+        <div class="sec-hdr-title">Head-to-Head Comparison</div>
+        <div class="sec-hdr-sub">Live metrics · path length · node efficiency · runtime</div>
+      </div>
+      <span class="sec-toggle open" id="tog-sec-h2h">▼</span>
+    </div>
+    <div class="sec-body open" id="body-sec-h2h">
+      <div class="cmp-hdr">
+        <div class="cmp-c1-hdr"><span class="cmp-dot" style="background:var(--c1)"></span>CAR 1 — {{algo_info[algo1]['name']}}</div>
+        <div class="cmp-c2-hdr" style="justify-content:flex-end">CAR 2 — {{algo_info[algo2]['name']}} <span class="cmp-dot" style="background:var(--c2)"></span></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title" style="color:var(--c1)">{{algo_info[algo1]['name']}} — {{algo_info[algo1]['full']}}</div>
+          {% set eff1 = (trav1|length / path1|length)|round(2) if path1|length > 0 else 'N/A' %}
+          <div class="eval-row">
+            <div class="eval-lbl"><span>PATH LENGTH</span><span class="eval-val mono cyan">{{path1|length}} steps</span></div>
+            <div class="eval-track"><div class="eval-fill" style="width:{{[path1|length * 10, 100]|min}}%;background:var(--c1)"></div></div>
+          </div>
+          <div class="eval-row">
+            <div class="eval-lbl"><span>NODES EXPLORED</span><span class="eval-val mono cyan">{{trav1|length}}</span></div>
+            <div class="eval-track"><div class="eval-fill" style="width:{{[trav1|length * 3, 100]|min}}%;background:rgba(0,207,255,.5)"></div></div>
+          </div>
+          <div class="eval-row">
+            <div class="eval-lbl"><span>RUNTIME</span><span class="eval-val mono gold">{{ms1}} ms</span></div>
+            <div class="eval-track"><div class="eval-fill" style="width:{{[ms1 * 5, 100]|min}}%;background:var(--gold)"></div></div>
+          </div>
+          <div class="eval-row">
+            <div class="eval-lbl"><span>EFFICIENCY (path/explored)</span><span class="eval-val mono grn">{{eff1}}x</span></div>
+          </div>
+          <div style="margin-top:10px;font-size:.65em;color:#2a4a5a;line-height:1.8">
+            <div><b class="cyan">Group:</b> {{algo_info[algo1]['group']|upper}}</div>
+            <div><b class="cyan">Optimal:</b> {{'✓ YES' if algo_info[algo1]['optimal'] else '✗ NO'}}</div>
+            <div><b class="cyan">Complete:</b> {{'✓ YES' if algo_info[algo1]['complete'] else '✗ NO'}}</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="color:var(--c2)">{{algo_info[algo2]['name']}} — {{algo_info[algo2]['full']}}</div>
+          {% set eff2 = (trav2|length / path2|length)|round(2) if path2|length > 0 else 'N/A' %}
+          <div class="eval-row">
+            <div class="eval-lbl"><span>PATH LENGTH</span><span class="eval-val mono red">{{path2|length}} steps</span></div>
+            <div class="eval-track"><div class="eval-fill" style="width:{{[path2|length * 10, 100]|min}}%;background:var(--c2)"></div></div>
+          </div>
+          <div class="eval-row">
+            <div class="eval-lbl"><span>NODES EXPLORED</span><span class="eval-val mono red">{{trav2|length}}</span></div>
+            <div class="eval-track"><div class="eval-fill" style="width:{{[trav2|length * 3, 100]|min}}%;background:rgba(255,45,107,.5)"></div></div>
+          </div>
+          <div class="eval-row">
+            <div class="eval-lbl"><span>RUNTIME</span><span class="eval-val mono gold">{{ms2}} ms</span></div>
+            <div class="eval-track"><div class="eval-fill" style="width:{{[ms2 * 5, 100]|min}}%;background:var(--gold)"></div></div>
+          </div>
+          <div class="eval-row">
+            <div class="eval-lbl"><span>EFFICIENCY (path/explored)</span><span class="eval-val mono grn">{{eff2}}x</span></div>
+          </div>
+          <div style="margin-top:10px;font-size:.65em;color:#2a4a5a;line-height:1.8">
+            <div><b class="red">Group:</b> {{algo_info[algo2]['group']|upper}}</div>
+            <div><b class="red">Optimal:</b> {{'✓ YES' if algo_info[algo2]['optimal'] else '✗ NO'}}</div>
+            <div><b class="red">Complete:</b> {{'✓ YES' if algo_info[algo2]['complete'] else '✗ NO'}}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Complexity -->
+      <div class="grid2" style="margin-top:14px">
+        <div class="card">
+          <div class="card-title" style="color:var(--c1)">{{algo_info[algo1]['name']}} Complexity</div>
+          <div class="card-body">
+            <div><b>Time:</b> <code>{{cx1.time}}</code></div>
+            <div><b>Space:</b> <code>{{cx1.space}}</code></div>
+            <div><b>Notes:</b> {{cx1.notes}}</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="color:var(--c2)">{{algo_info[algo2]['name']}} Complexity</div>
+          <div class="card-body">
+            <div><b>Time:</b> <code>{{cx2.time}}</code></div>
+            <div><b>Space:</b> <code>{{cx2.space}}</code></div>
+            <div><b>Notes:</b> {{cx2.notes}}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- 2. AGENT MODEL (PEAS)                 -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="sec" id="sec-peas">
+    <div class="sec-hdr" onclick="toggle('sec-peas')">
+      <span class="sec-hdr-icon">🤖</span>
+      <div class="sec-hdr-text">
+        <div class="sec-hdr-title">Agent Model — PEAS Framework</div>
+        <div class="sec-hdr-sub">Performance · Environment · Actuators · Sensors</div>
+      </div>
+      <span class="sec-toggle open" id="tog-sec-peas">▼</span>
+    </div>
+    <div class="sec-body open" id="body-sec-peas">
+      <div class="peas-grid">
+        <div class="peas-card">
+          <div class="peas-letter P-ltr">P</div>
+          <div class="peas-name">Performance Measure</div>
+          <div class="peas-items">
+            <div class="peas-item pi-P">Path length — fewer steps = better score</div>
+            <div class="peas-item pi-P">Nodes explored — efficiency ratio</div>
+            <div class="peas-item pi-P">Runtime (ms) — wall-clock speed</div>
+            <div class="peas-item pi-P">Optimality — did we find shortest path?</div>
+          </div>
+        </div>
+        <div class="peas-card">
+          <div class="peas-letter E-ltr">E</div>
+          <div class="peas-name">Environment</div>
+          <div class="peas-items">
+            <div class="peas-item pi-E">Discrete grid ({{track|length}}×{{track[0]|length}} cells)</div>
+            <div class="peas-item pi-E">Walls (#) block movement</div>
+            <div class="peas-item pi-E">Single start (S) and goal (F)</div>
+            <div class="peas-item pi-E">Fully observable — all cells known</div>
+          </div>
+        </div>
+        <div class="peas-card">
+          <div class="peas-letter A-ltr">A</div>
+          <div class="peas-name">Actuators</div>
+          <div class="peas-items">
+            <div class="peas-item pi-A">Move North (row-1)</div>
+            <div class="peas-item pi-A">Move South (row+1)</div>
+            <div class="peas-item pi-A">Move East (col+1)</div>
+            <div class="peas-item pi-A">Move West (col-1)</div>
+          </div>
+        </div>
+        <div class="peas-card">
+          <div class="peas-letter S-ltr">S</div>
+          <div class="peas-name">Sensors</div>
+          <div class="peas-items">
+            <div class="peas-item pi-S">Current cell position (r, c)</div>
+            <div class="peas-item pi-S">Goal position (known globally)</div>
+            <div class="peas-item pi-S">Neighbour cell types (wall/free)</div>
+            <div class="peas-item pi-S">Visited set (memory state)</div>
+          </div>
+        </div>
+      </div>
+      <div class="env-grid" style="margin-top:14px">
+        <div class="env-item"><span class="env-dot" style="background:var(--green)"></span><span class="env-key">Observable</span><span class="env-val">Fully Observable</span></div>
+        <div class="env-item"><span class="env-dot" style="background:var(--green)"></span><span class="env-key">Deterministic</span><span class="env-val">Deterministic</span></div>
+        <div class="env-item"><span class="env-dot" style="background:var(--green)"></span><span class="env-key">Episodes</span><span class="env-val">Sequential</span></div>
+        <div class="env-item"><span class="env-dot" style="background:var(--green)"></span><span class="env-key">Static/Dynamic</span><span class="env-val">Static</span></div>
+        <div class="env-item"><span class="env-dot" style="background:var(--gold)"></span><span class="env-key">Discrete/Cont.</span><span class="env-val">Discrete</span></div>
+        <div class="env-item"><span class="env-dot" style="background:var(--c1)"></span><span class="env-key">Agents</span><span class="env-val">Multi-Agent (2 cars)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- 3. FULL BENCHMARK TABLE               -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="sec" id="sec-bench">
+    <div class="sec-hdr" onclick="toggle('sec-bench')">
+      <span class="sec-hdr-icon">📊</span>
+      <div class="sec-hdr-text">
+        <div class="sec-hdr-title">All-Algorithm Benchmark</div>
+        <div class="sec-hdr-sub">Live profiling on current track — path, nodes, time, efficiency</div>
+      </div>
+      <span class="sec-toggle open" id="tog-sec-bench">▼</span>
+    </div>
+    <div class="sec-body open" id="body-sec-bench">
+      <div style="overflow-x:auto">
+      <table class="bench-table">
+        <thead>
+          <tr>
+            <th>Algorithm</th>
+            <th>Group</th>
+            <th>Path</th>
+            <th>Nodes</th>
+            <th>Time (ms)</th>
+            <th>Efficiency</th>
+            <th>Found</th>
+            <th>Optimal</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for key, info in algo_info.items() %}
+        {% set bm = benchmark[key] %}
+        <tr class="{{'hl1' if key==algo1 else 'hl2' if key==algo2 else ''}}">
+          <td>
+            <span class="algo-name-cell" style="color:{{info.color}}">{{info.name}}</span>
+            {% if key==algo1 %}<span style="font-size:.55em;color:var(--c1);margin-left:6px">◀ C1</span>{% endif %}
+            {% if key==algo2 %}<span style="font-size:.55em;color:var(--c2);margin-left:6px">◀ C2</span>{% endif %}
+          </td>
+          <td><span class="grp-badge grp-{{info.group}}">{{info.group}}</span></td>
+          <td class="mono">{{bm.path_len if bm.found else '—'}}</td>
+          <td class="mono">
+            <div class="bench-bar-wrap"><div class="bench-bar" style="width:{{[bm.nodes/2,100]|min}}%;background:{{info.color}}"></div></div>
+            {{bm.nodes}}
+          </td>
+          <td class="mono gold">{{bm.ms}}</td>
+          <td class="mono grn">{{bm.efficiency}}%</td>
+          <td class="{{'ok-yes' if bm.found else 'ok-no'}}">{{' ✓' if bm.found else '✗'}}</td>
+          <td class="{{'ok-yes' if info.optimal else 'ok-no'}}">{{' ✓' if info.optimal else '✗'}}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- 4. SEARCH FAMILIES                    -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="sec" id="sec-search">
+    <div class="sec-hdr" onclick="toggle('sec-search')">
+      <span class="sec-hdr-icon">🔍</span>
+      <div class="sec-hdr-text">
+        <div class="sec-hdr-title">Search Algorithm Families</div>
+        <div class="sec-hdr-sub">Uninformed · Informed · Problem formulation · State spaces</div>
+      </div>
+      <span class="sec-toggle open" id="tog-sec-search">▼</span>
+    </div>
+    <div class="sec-body open" id="body-sec-search">
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="switchTab('search','uninformed',this)">UNINFORMED</button>
+        <button class="tab-btn" onclick="switchTab('search','informed',this)">INFORMED</button>
+        <button class="tab-btn" onclick="switchTab('search','formulation',this)">PROBLEM FORMULATION</button>
+        <button class="tab-btn" onclick="switchTab('search','kr',this)">KNOWLEDGE REP.</button>
+      </div>
+
+      <div id="search-uninformed" class="tab-panel active">
+        <div class="grid3">
+          <div class="card">
+            <div class="card-title cyan">BFS</div>
+            <div class="card-body">
+              Explores nodes level by level using a <b>FIFO queue</b>. Finds shortest path in unweighted graphs.<br><br>
+              <b>Guarantees:</b> Optimal (unit cost) · Complete<br>
+              <b>Time:</b> <code>O(b^d)</code> &nbsp;<b>Space:</b> <code>O(b^d)</code><br><br>
+              <b>In this race:</b> Explores {{benchmark['bfs'].nodes}} nodes to find {{benchmark['bfs'].path_len}}-step path.
+            </div>
+<pre class="code-block"><span class="kw">def</span> <span class="fn">bfs</span>(track):
+  q = <span class="fn">deque</span>([(start, [start])])
+  <span class="kw">while</span> q:
+    node, path = q.<span class="fn">popleft</span>()  <span class="cm"># FIFO</span>
+    <span class="kw">if</span> node == goal: <span class="kw">return</span> path
+    <span class="kw">for</span> nb <span class="kw">in</span> <span class="fn">neighbors</span>(node):
+      q.<span class="fn">append</span>((nb, path+[nb]))</pre>
+          </div>
+          <div class="card">
+            <div class="card-title" style="color:#39ff14">DFS</div>
+            <div class="card-body">
+              Explores a branch as far as possible using a <b>LIFO stack</b>. Memory-efficient but not optimal.<br><br>
+              <b>Guarantees:</b> Complete (finite) · NOT Optimal<br>
+              <b>Time:</b> <code>O(b^m)</code> &nbsp;<b>Space:</b> <code>O(bm)</code><br><br>
+              <b>In this race:</b> Explores {{benchmark['dfs'].nodes}} nodes.
+            </div>
+<pre class="code-block"><span class="kw">def</span> <span class="fn">dfs</span>(track):
+  stack = [(start, [start])]
+  <span class="kw">while</span> stack:
+    node, path = stack.<span class="fn">pop</span>()  <span class="cm"># LIFO</span>
+    <span class="kw">for</span> nb <span class="kw">in</span> <span class="fn">neighbors</span>(node):
+      stack.<span class="fn">append</span>((nb, path+[nb]))</pre>
+          </div>
+          <div class="card">
+            <div class="card-title" style="color:#cccccc">UCS</div>
+            <div class="card-body">
+              Generalization of BFS for varying edge costs. Uses a <b>min-heap priority queue</b> ordered by cumulative cost.<br><br>
+              <b>Guarantees:</b> Optimal · Complete<br>
+              <b>Time:</b> <code>O(b^(C*/ε))</code><br><br>
+              <b>In this race:</b> {{benchmark['ucs'].nodes}} nodes (same as BFS on unit-cost grid).
+            </div>
+<pre class="code-block"><span class="kw">def</span> <span class="fn">ucs</span>(track):
+  pq = [(0, start, [start])]  <span class="cm"># (cost, node, path)</span>
+  <span class="kw">while</span> pq:
+    cost, node, path = <span class="fn">heappop</span>(pq)
+    <span class="kw">for</span> nb <span class="kw">in</span> <span class="fn">neighbors</span>(node):
+      <span class="fn">heappush</span>(pq,(cost+1,nb,path+[nb]))</pre>
+          </div>
+        </div>
+      </div>
+
+      <div id="search-informed" class="tab-panel">
+        <div class="grid2">
+          <div class="card">
+            <div class="card-title gold">A* Search</div>
+            <div class="card-body">
+              Combines actual cost <code>g(n)</code> with heuristic estimate <code>h(n)</code>. Expands node with lowest <code>f(n) = g(n)+h(n)</code>.<br><br>
+              <b>Admissibility:</b> Manhattan distance never overestimates on a grid → guaranteed optimal.<br>
+              <b>Consistency:</b> <code>h(n) ≤ cost(n,n') + h(n')</code> (triangle inequality) → no node revisited.<br><br>
+              <b>In this race:</b> {{benchmark['astar'].nodes}} nodes vs BFS {{benchmark['bfs'].nodes}} — {{((1 - benchmark['astar'].nodes / [benchmark['bfs'].nodes,1]|max) * 100)|round(0)|int}}% fewer expansions.
+            </div>
+<pre class="code-block"><span class="cm"># f(n) = g(n) + h(n)</span>
+pq = [(<span class="fn">h</span>(start,goal), 0, start, [start])]
+<span class="kw">while</span> pq:
+  f, g, node, path = <span class="fn">heappop</span>(pq)
+  <span class="kw">for</span> nb <span class="kw">in</span> <span class="fn">neighbors</span>(node):
+    new_g = g + 1
+    <span class="fn">heappush</span>(pq,(new_g+<span class="fn">h</span>(nb,goal), new_g, nb, ...))</pre>
+          </div>
+          <div class="card">
+            <div class="card-title" style="color:#df66ff">IDA* — Iterative Deepening A*</div>
+            <div class="card-body">
+              Memory-bounded version of A*. Performs DFS with an <b>f-cost threshold</b>, increasing iteratively. Space complexity <code>O(d)</code> — linear!<br><br>
+              <b>Key insight:</b> Sacrifices time (re-expands nodes) to save memory.<br>
+              <b>Guarantees:</b> Optimal · Complete · Space O(d)<br><br>
+              <b>In this race:</b> {{benchmark['ida'].nodes}} nodes (may re-expand).
+            </div>
+<pre class="code-block"><span class="kw">def</span> <span class="fn">search</span>(path, g, bound):
+  f = g + <span class="fn">h</span>(path[-<span class="nm">1</span>], goal)
+  <span class="kw">if</span> f > bound: <span class="kw">return</span> f, None  <span class="cm"># prune</span>
+  <span class="kw">if</span> path[-<span class="nm">1</span>] == goal: <span class="kw">return</span> path
+  <span class="cm"># ... recurse and increase bound</span></pre>
+          </div>
+          <div class="card">
+            <div class="card-title" style="color:#ff6eb4">Greedy Best-First</div>
+            <div class="card-body">
+              Only uses <code>h(n)</code> (heuristic), ignoring actual cost. Fast but NOT guaranteed optimal.<br><br>
+              <b>Analogy:</b> Always move toward the goal regardless of terrain — can get trapped.<br>
+              <b>In this race:</b> {{benchmark['greedy'].nodes}} nodes explored.
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="color:#88ffdd">IDDFS</div>
+            <div class="card-body">
+              Iterative Deepening DFS — combines BFS completeness with DFS space efficiency. Runs DFS to depth limit 1, 2, 3… until goal found.<br><br>
+              <b>Overhead:</b> Node re-expansion is <code>O(b/(b-1))</code> — acceptable.<br>
+              <b>In this race:</b> {{benchmark['iddfs'].nodes}} nodes.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="search-formulation" class="tab-panel">
+        <div class="grid2">
+          <div class="card">
+            <div class="card-title gold">Problem Formulation</div>
+            <div class="card-body">
+              <b>Initial State:</b> Position of car at Start cell (S)<br>
+              <b>Actions:</b> {N, S, E, W} — 4-directional movement<br>
+              <b>Transition Model:</b> <code>result(state, action) → new_state</code><br>
+              <b>Goal Test:</b> <code>state == goal_cell</code><br>
+              <b>Path Cost:</b> Number of steps (unit cost per move)<br><br>
+              <b>State Space Size:</b> {{track|length * track[0]|length}} cells ({{track|length}}×{{track[0]|length}} grid)
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title cyan">State Space Graph</div>
+            <div class="card-body">
+              Each free cell is a <b>node</b>. Each valid move is a directed <b>edge</b>.<br><br>
+              <b>Branching factor b:</b> 2–4 (avg ~3 on open grid)<br>
+              <b>Solution depth d:</b> {{path1|length}} steps (C1), {{path2|length}} steps (C2)<br>
+              <b>Max depth m:</b> {{track|length * track[0]|length}} (grid size)<br><br>
+              Search trees differ per algorithm: BFS builds a tree of width b^d while DFS traces a spine of depth m.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="search-kr" class="tab-panel">
+        <div class="kr-types">
+          <div class="kr-card">
+            <div class="kr-icon">🗺</div>
+            <div class="kr-name" style="color:var(--c1)">Graphs</div>
+            <div class="kr-desc">Track represented as adjacency graph. Nodes=cells, edges=valid moves. BFS/DFS/A* operate on this implicit graph.</div>
+          </div>
+          <div class="kr-card">
+            <div class="kr-icon">🌲</div>
+            <div class="kr-name" style="color:var(--gold)">Search Trees</div>
+            <div class="kr-desc">Minimax/Expectimax expand game trees. Each level alternates MAX (car chooses best) and MIN/CHANCE nodes.</div>
+          </div>
+          <div class="kr-card">
+            <div class="kr-icon">📋</div>
+            <div class="kr-name" style="color:var(--orange)">Constraint Sets</div>
+            <div class="kr-desc">CSP represents path as list of variables with domains (free cells) and constraints (no walls, adjacency, all-different).</div>
+          </div>
+          <div class="kr-card">
+            <div class="kr-icon">📐</div>
+            <div class="kr-name" style="color:var(--purple)">Rule Sets</div>
+            <div class="kr-desc">Evaluation function encodes domain rules: proximity weight, mobility bonus, wall penalty. Each rule is a weighted axiom.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- 5. CSP ANALYSIS                       -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="sec" id="sec-csp">
+    <div class="sec-hdr" onclick="toggle('sec-csp')">
+      <span class="sec-hdr-icon">🧩</span>
+      <div class="sec-hdr-text">
+        <div class="sec-hdr-title">Constraint Satisfaction Problems</div>
+        <div class="sec-hdr-sub">CSP-BT · CSP-FC · Min-Conflicts · Constraint propagation · MRV · LCV</div>
+      </div>
+      <span class="sec-toggle open" id="tog-sec-csp">▼</span>
+    </div>
+    <div class="sec-body open" id="body-sec-csp">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title orange">CSP Formulation</div>
+          <div class="card-body">
+            <b>Variables:</b> X₁, X₂, … Xₙ — cells along the path<br>
+            <b>Domains:</b> D(Xᵢ) = { all free (non-wall) cells }<br>
+            <b>Constraints:</b><br>
+            &nbsp;&nbsp;• C1: Cell ≠ '#' (no walls)<br>
+            &nbsp;&nbsp;• C2: 4-dir adjacency between Xᵢ and Xᵢ₊₁<br>
+            &nbsp;&nbsp;• C3: All-Different (no cycles)<br>
+            &nbsp;&nbsp;• C4: Arc consistency — goal always reachable<br>
+            &nbsp;&nbsp;• C5: X₁ = Start ; Xₙ = Finish (fixed endpoints)
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="color:var(--green)">Heuristics Used</div>
+          <div class="card-body">
+            <b>MRV (Minimum Remaining Values):</b> Pick the variable with fewest legal moves first — fail fast.<br><br>
+            <b>Degree Heuristic:</b> Among tied MRV, pick cell with most constrained neighbours.<br><br>
+            <b>LCV (Least Constraining Value):</b> Choose the move that eliminates fewest options from remaining domain — keep most freedom.<br><br>
+            <b>Forward Checking:</b> After each assignment, prune domains of future variables — detect failure early.
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px">
+        <div style="font-size:.65em;font-weight:700;letter-spacing:.15em;color:var(--dim);text-transform:uppercase;margin-bottom:10px">ACTIVE CONSTRAINTS ON CURRENT TRACK</div>
+        {% for c in constraints %}
+        <div class="cst-row">
+          <span class="cst-id">{{c.id}}</span>
+          <span class="cst-name">{{c.name}}</span>
+          <span class="cst-rule">{{c.rule}}</span>
+          <span class="cst-status st-{{c.status}}">{{c.status|upper}}</span>
+          {% if c.detail %}<span class="cst-detail">{{c.detail}}</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="grid3" style="margin-top:14px">
+        <div class="card">
+          <div class="card-title orange">CSP Backtracking</div>
+          <div class="card-body">
+            Systematically tries assignments. On conflict, <b>backtracks</b> to last choice point. Uses MRV ordering.<br><br>
+            <b>Nodes explored:</b> {{benchmark['csp_bt'].nodes}}<br>
+            <b>Path length:</b> {{benchmark['csp_bt'].path_len if benchmark['csp_bt'].found else '—'}}<br>
+            <b>Completeness:</b> ✓ (for finite domains)
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="color:#ff4400">CSP Forward Checking</div>
+          <div class="card-body">
+            After each assignment, runs arc consistency to prune future domains. Detects dead-ends before expanding.<br><br>
+            <b>Nodes explored:</b> {{benchmark['csp_fc'].nodes}}<br>
+            <b>Path length:</b> {{benchmark['csp_fc'].path_len if benchmark['csp_fc'].found else '—'}}<br>
+            <b>Improvement:</b> ~{{((benchmark['csp_bt'].nodes - benchmark['csp_fc'].nodes) / [benchmark['csp_bt'].nodes,1]|max * 100)|round(0)|int}}% fewer nodes vs BT
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="color:#00ffcc">Min-Conflicts</div>
+          <div class="card-body">
+            <b>Local search</b> — starts with a random assignment, iteratively moves to reduce constraint violations. Not complete but very fast for dense CSPs.<br><br>
+            <b>Nodes explored:</b> {{benchmark['min_conflicts'].nodes}}<br>
+            <b>Found:</b> {{'✓' if benchmark['min_conflicts'].found else '✗ (local optima risk)'}}
+          </div>
+        </div>
+      </div>
+
+      <!-- SAT -->
+      <div class="card" style="margin-top:14px">
+        <div class="card-title pur">SAT Check — Is Current Track Solvable?</div>
+        <div class="card-body">
+          Path-finding can be cast as a Boolean Satisfiability problem: <i>does an assignment of cell variables exist satisfying all constraints?</i><br><br>
+          <b>Variables:</b> {{sat.variables}} open cells<br>
+          <b>Result:</b> <span style="color:{{'#00ff88' if sat.satisfiable else '#ff2d6b'}};font-weight:700">{{sat.model}}</span> — {{'A valid path exists!' if sat.satisfiable else 'No path exists (UNSAT)!'}}<br>
+          <b>Model:</b> The BFS solution is a satisfying assignment (witness).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- 6. ADVERSARIAL AI                     -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="sec" id="sec-adv">
+    <div class="sec-hdr" onclick="toggle('sec-adv')">
+      <span class="sec-hdr-icon">♟</span>
+      <div class="sec-hdr-text">
+        <div class="sec-hdr-title">Adversarial Search — Minimax · α-β · Expectimax</div>
+        <div class="sec-hdr-sub">Game trees · Cutoff tests · Evaluation function · Bounded rationality</div>
+      </div>
+      <span class="sec-toggle open" id="tog-sec-adv">▼</span>
+    </div>
+    <div class="sec-body open" id="body-sec-adv">
+
+      <!-- Eval function breakdown -->
+      <div class="cmp-hdr">
+        <div class="cmp-c1-hdr"><span class="cmp-dot" style="background:var(--c1)"></span>{{algo_info[algo1]['name']}} — Eval at Start</div>
+        <div class="cmp-c2-hdr" style="justify-content:flex-end">{{algo_info[algo2]['name']}} — Eval at Start<span class="cmp-dot" style="background:var(--c2)"></span></div>
+      </div>
+      <div class="grid2" style="margin-bottom:16px">
+        <div class="card">
+          {% if bd1 %}
+          {% for key, val in bd1.items() %}
+          {% if key != 'total' %}
+          <div class="eval-row">
+            <div class="eval-lbl"><span>{{key|upper}}</span><span class="eval-val mono" style="color:{{'#00ff88' if val >= 0 else '#ff2d6b'}}">{{val}}</span></div>
+            <div class="eval-track">
+              <div class="eval-fill" style="width:{{[val|abs * 5, 100]|min}}%;background:{{'rgba(0,255,136,.6)' if val >= 0 else 'rgba(255,45,107,.6)'}}"></div>
+            </div>
+          </div>
+          {% endif %}
+          {% endfor %}
+          <div style="font-family:'JetBrains Mono';font-size:.72em;color:var(--gold);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+            TOTAL SCORE: {{bd1.get('total','—')}}
+          </div>
+          {% else %}
+          <div class="card-body">Not an adversarial algorithm — eval function not applicable.</div>
+          {% endif %}
+        </div>
+        <div class="card">
+          {% if bd2 %}
+          {% for key, val in bd2.items() %}
+          {% if key != 'total' %}
+          <div class="eval-row">
+            <div class="eval-lbl"><span>{{key|upper}}</span><span class="eval-val mono" style="color:{{'#00ff88' if val >= 0 else '#ff2d6b'}}">{{val}}</span></div>
+            <div class="eval-track">
+              <div class="eval-fill" style="width:{{[val|abs * 5, 100]|min}}%;background:{{'rgba(0,255,136,.6)' if val >= 0 else 'rgba(255,45,107,.6)'}}"></div>
+            </div>
+          </div>
+          {% endif %}
+          {% endfor %}
+          <div style="font-family:'JetBrains Mono';font-size:.72em;color:var(--gold);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+            TOTAL SCORE: {{bd2.get('total','—')}}
+          </div>
+          {% else %}
+          <div class="card-body">Not an adversarial algorithm — eval function not applicable.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Eval function components -->
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title gold">5-Component Evaluation Function</div>
+        <div class="grid4" style="margin-top:10px">
+          <div style="background:rgba(0,207,255,.05);border:1px solid rgba(0,207,255,.15);border-radius:3px;padding:10px">
+            <div style="font-family:'Bebas Neue';font-size:.95em;color:var(--c1)">E1 PROXIMITY</div>
+            <div style="font-size:.62em;color:#3a5a6a;line-height:1.8;margin-top:4px">
+              <code>-2.0 × Manhattan(pos, goal)</code><br>
+              Largest weight. Being close to goal dominates.
+            </div>
+          </div>
+          <div style="background:rgba(0,255,136,.05);border:1px solid rgba(0,255,136,.15);border-radius:3px;padding:10px">
+            <div style="font-family:'Bebas Neue';font-size:.95em;color:var(--green)">E2 MOBILITY</div>
+            <div style="font-size:.62em;color:#3a5a6a;line-height:1.8;margin-top:4px">
+              <code>+0.6 × free_neighbours</code><br>
+              More options = avoid dead-ends proactively.
+            </div>
+          </div>
+          <div style="background:rgba(255,196,0,.05);border:1px solid rgba(255,196,0,.15);border-radius:3px;padding:10px">
+            <div style="font-family:'Bebas Neue';font-size:.95em;color:var(--gold)">E3 PROGRESS</div>
+            <div style="font-size:.62em;color:#3a5a6a;line-height:1.8;margin-top:4px">
+              <code>-0.3 × path_len</code><br>
+              Penalises long wandering paths.
+            </div>
+          </div>
+          <div style="background:rgba(191,95,255,.05);border:1px solid rgba(191,95,255,.15);border-radius:3px;padding:10px">
+            <div style="font-family:'Bebas Neue';font-size:.95em;color:var(--purple)">E4+E5</div>
+            <div style="font-size:.62em;color:#3a5a6a;line-height:1.8;margin-top:4px">
+              <code>-0.15 × dist_centre</code><br>
+              <code>-0.25 × wall_count</code><br>
+              Centrality + wall avoidance.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cutoff tests -->
+      <div style="font-size:.65em;font-weight:700;letter-spacing:.15em;color:var(--dim);text-transform:uppercase;margin-bottom:10px">CUTOFF TESTS — Stop search early, avoid infinite recursion</div>
+      <div class="ct-grid">
+        <div class="ct-card ct1">
+          <div class="ct-id">CT1</div>
+          <div class="ct-name">Depth Limit</div>
+          <div class="ct-desc">Stop expanding when depth ≥ limit. Minimax:4, α-β:6, Expectimax:3.</div>
+          <div class="ct-code">depth == 0 → eval(pos)</div>
+        </div>
+        <div class="ct-card ct2">
+          <div class="ct-id">CT2</div>
+          <div class="ct-name">Terminal State</div>
+          <div class="ct-desc">Goal cell reached. Return maximum win score minus steps (prefer shorter wins).</div>
+          <div class="ct-code">pos == goal → 200-len</div>
+        </div>
+        <div class="ct-card ct3">
+          <div class="ct-id">CT3</div>
+          <div class="ct-name">Dead-End</div>
+          <div class="ct-desc">No free neighbours remain. Return evaluation score — position is maximally constrained.</div>
+          <div class="ct-code">free_nb == [] → eval()</div>
+        </div>
+        <div class="ct-card ct4">
+          <div class="ct-id">CT4</div>
+          <div class="ct-name">Quiescence</div>
+          <div class="ct-desc">Within 10% Manhattan distance of goal. Position is stable — no point searching further.</div>
+          <div class="ct-code">dist ≤ 10% of max_dist</div>
+        </div>
+      </div>
+
+      <!-- Algo comparison -->
+      <div class="grid3" style="margin-top:14px">
+        <div class="card">
+          <div class="card-title red">Minimax (depth 4)</div>
+          <div class="card-body">
+            MAX player (car) maximizes score; MIN player (adversary) minimizes it. Complete game tree at depth 4.<br><br>
+            <b>Time:</b> <code>O(b^d)</code><br>
+            <b>Nodes:</b> {{benchmark['minimax'].nodes}}<br><br>
+            Uses α-β pruning internally for efficiency even in the base implementation.
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title orange">Alpha-Beta (depth 6)</div>
+          <div class="card-body">
+            Prunes branches that cannot affect final decision. α = best MAX score, β = best MIN score. If β ≤ α → cut.<br><br>
+            <b>Time (best):</b> <code>O(b^(d/2))</code><br>
+            <b>Nodes:</b> {{benchmark['alpha_beta'].nodes}}<br><br>
+            Move ordering (closest-to-goal first) maximises pruning effectiveness.
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title gold">Expectimax (depth 3)</div>
+          <div class="card-body">
+            Replaces MIN with CHANCE nodes that compute expected value (average over children). Models stochastic opponents.<br><br>
+            <b>CHANCE node:</b> <code>E[V] = Σ P(aᵢ)·V(aᵢ)</code><br>
+            <b>Nodes:</b> {{benchmark['expectimax'].nodes}}<br><br>
+            No pruning possible — must evaluate all children.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- 7. PROBABILISTIC REASONING (OVERVIEW) -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="sec" id="sec-prob">
+    <div class="sec-hdr" onclick="toggle('sec-prob')">
+      <span class="sec-hdr-icon">📐</span>
+      <div class="sec-hdr-text">
+        <div class="sec-hdr-title">Probabilistic Reasoning — Overview</div>
+        <div class="sec-hdr-sub">Bayes rule · Bayesian networks · HMM · Uncertainty decisions</div>
+      </div>
+      <span class="sec-toggle" id="tog-sec-prob">▼</span>
+    </div>
+    <div class="sec-body" id="body-sec-prob">
+      <div class="grid2">
+        <div class="prob-card">
+          <b class="pur">Bayes Rule</b> — used implicitly in uncertainty-aware planning:<br>
+          <span class="formula">P(cause|effect) = P(effect|cause)·P(cause) / P(effect)</span>
+          In an extended version of this race, a Bayesian sensor model would update belief about the car's true position given noisy sensor readings.
+        </div>
+        <div class="prob-card">
+          <b class="pur">Bayesian Networks</b><br>
+          A directed acyclic graph where each node is a random variable and edges encode conditional dependencies. CPTs (Conditional Probability Tables) specify <code>P(X | Parents(X))</code>.<br><br>
+          <b>Example:</b> "IsTurning" → "SpeedDrop" → "LapTime" — a 3-node BN for race simulation.
+        </div>
+        <div class="prob-card">
+          <b class="pur">HMM Intuition (Hidden Markov Models)</b><br>
+          If car position is partially observed (noisy GPS), an HMM models:<br>
+          <span class="formula">P(X_t | e_1:t) = α · P(e_t | X_t) · Σ P(X_t | X_{t-1}) · P(X_{t-1})</span>
+          The Viterbi algorithm recovers most likely state sequence.
+        </div>
+        <div class="prob-card">
+          <b class="pur">Expected Utility (Expectimax connection)</b><br>
+          Decision theory combines probability and utility:<br>
+          <span class="formula">EU(action) = Σ P(outcome | action) · U(outcome)</span>
+          Expectimax directly implements this: CHANCE nodes compute EU over opponent moves, and MAX nodes select the highest-EU action.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════ -->
+  <!-- 8. HYBRID ARCHITECTURE OVERVIEW       -->
+  <!-- ══════════════════════════════════════ -->
+  <div class="sec" id="sec-hybrid">
+    <div class="sec-hdr" onclick="toggle('sec-hybrid')">
+      <span class="sec-hdr-icon">🏗</span>
+      <div class="sec-hdr-text">
+        <div class="sec-hdr-title">Hybrid Architecture & System Design</div>
+        <div class="sec-hdr-sub">Search + CSP + Adversarial + Probabilistic combined</div>
+      </div>
+      <span class="sec-toggle" id="tog-sec-hybrid">▼</span>
+    </div>
+    <div class="sec-body" id="body-sec-hybrid">
+      <!-- Timeline -->
+      <div style="margin-bottom:20px">
+        <div class="phase-row">
+          <div class="phase-dot" style="border-color:var(--c1);background:var(--dark)"></div>
+          <div class="phase-body">
+            <div class="phase-label cyan">PHASE 1 — Problem Formulation</div>
+            <div class="phase-desc">Grid parsed → start/goal identified → state space graph constructed implicitly. Track validated via SAT check (BFS reachability).</div>
+          </div>
+        </div>
+        <div class="phase-row">
+          <div class="phase-dot" style="border-color:var(--gold)"></div>
+          <div class="phase-body">
+            <div class="phase-label gold">PHASE 2 — Path Planning (Search / CSP / Adversarial)</div>
+            <div class="phase-desc">Both algorithms run concurrently (independent calls). Traversal logs collected for visualization. Paths serialised to JSON for frontend.</div>
+          </div>
+        </div>
+        <div class="phase-row">
+          <div class="phase-dot" style="border-color:var(--green)"></div>
+          <div class="phase-body">
+            <div class="phase-label grn">PHASE 3 — Race Simulation</div>
+            <div class="phase-desc">Paths converted to Catmull-Rom splines (300-point interpolation). Cars advance along splines at variable speed (curvature model + algo-specific boost factor).</div>
+          </div>
+        </div>
+        <div class="phase-row">
+          <div class="phase-dot" style="border-color:var(--purple)"></div>
+          <div class="phase-body">
+            <div class="phase-label pur">PHASE 4 — Evaluation & Analysis</div>
+            <div class="phase-desc">Evaluation function applied at each terminal node. Benchmarks run across all 13 algorithms. Analysis data served to this page.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-title gold">Python AI Stack</div>
+          <div class="card-body">
+            <b>Data structures:</b> <code>deque</code> (BFS), <code>heapq</code> (A*/UCS), <code>set</code> (visited), <code>list</code> (paths)<br>
+            <b>Recursion:</b> DFS, IDA*, IDDFS, Minimax, α-β, Expectimax<br>
+            <b>Type hints:</b> Return tuples <code>(list[list], list[list])</code><br>
+            <b>Dataclasses:</b> Algo info dict acts as structured metadata<br>
+            <b>Complexity-aware:</b> DEPTH_LIMIT prevents exponential blowup
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title cyan">Ethics & Limitations</div>
+          <div class="card-body">
+            <b>Heuristic bias:</b> Manhattan heuristic assumes uniform terrain — biases toward direct routes even when walls make them suboptimal.<br><br>
+            <b>Depth limit tradeoff:</b> Minimax depth-4 may miss solutions visible at depth-5. Deeper = more expensive, not always better.<br><br>
+            <b>Uncertainty miscalibration:</b> Expectimax assumes uniform probability over opponent moves — real opponents have non-uniform strategies.<br><br>
+            <b>Local optima:</b> Min-Conflicts can get stuck — restarts or temperature schedules (simulated annealing) would improve completeness.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+function toggle(id){
+  const body=document.getElementById('body-'+id);
+  const tog=document.getElementById('tog-'+id);
+  body.classList.toggle('open');
+  tog.classList.toggle('open');
+}
+
+function switchTab(group,tab,btn){
+  document.querySelectorAll(`#search-uninformed,#search-informed,#search-formulation,#search-kr`)
+    .forEach(p=>p.classList.remove('active'));
+  document.getElementById(`${group}-${tab}`).classList.add('active');
+  btn.closest('.tab-row').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
